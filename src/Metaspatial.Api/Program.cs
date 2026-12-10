@@ -93,6 +93,9 @@ builder.Services.AddSingleton<IDirectiveQueue>(sp => sp.GetRequiredService<Direc
 builder.Services.AddHostedService(sp => sp.GetRequiredService<DirectiveRunner>());
 if (builder.Configuration.GetValue("Simulation:HostEnabled", true)) builder.Services.AddHostedService<Metaspatial.Api.Simulation.DemandRefreshHost>();
 builder.Services.AddSingleton<IDirectiveNotifier, SignalRDirectiveNotifier>();
+builder.Services.AddSingleton<Metaspatial.Api.Intelligence.IntelligenceRunner>();
+builder.Services.AddSingleton<Metaspatial.Application.Intelligence.IIntelligenceQueue>(sp => sp.GetRequiredService<Metaspatial.Api.Intelligence.IntelligenceRunner>());
+builder.Services.AddHostedService(sp => sp.GetRequiredService<Metaspatial.Api.Intelligence.IntelligenceRunner>());
 builder.Services.AddSingleton<IProposalNotifier, SignalRProposalNotifier>();
 
 var app = builder.Build();

@@ -20,5 +20,9 @@ export const P = {
   auditRead: 'audit.read',
   inventoryRecord: 'inventory.record',
   masterDataManage: 'masterdata.manage',
+  intelligenceRead: 'intelligence.read',
+  intelligenceRun: 'intelligence.run',
+  knowledgeRead: 'knowledge.read',
+  knowledgeManage: 'knowledge.manage',
 } as const
 export type PermissionKey = (typeof P)[keyof typeof P]

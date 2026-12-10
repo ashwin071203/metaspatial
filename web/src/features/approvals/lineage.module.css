@@ -1,0 +1,15 @@
+/* Decision lineage: an ordered list of lifecycle stages with a status marker each. */
+.steps { list-style: none; margin: 0; padding: 0; display: grid; }
+.step { display: grid; grid-template-columns: 92px 18px minmax(0, 1fr); gap: 4px 10px; padding: 10px 0; border-top: 1px solid var(--border); }
+.steps li:first-child { border-top: 0; }
+.stage { color: var(--muted); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; padding-top: 2px; }
+.icon { margin-top: 2px; }
+.done { color: var(--success); }
+.pending { color: var(--muted); }
+.skipped { color: var(--muted); opacity: 0.7; }
+.failed { color: var(--danger); }
+.body { display: grid; gap: 2px; min-width: 0; }
+.title { font-size: var(--fs-sm); color: var(--text); font-weight: 600; }
+.detail { font-size: var(--fs-sm); color: var(--text-2); overflow-wrap: anywhere; }
+.when { font-size: var(--fs-xs); color: var(--muted); }
+.models { margin: 10px 0 0; font-size: var(--fs-xs); color: var(--muted); }

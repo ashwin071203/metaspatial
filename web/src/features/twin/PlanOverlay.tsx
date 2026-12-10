@@ -7,10 +7,12 @@ import { Sparkles, X } from 'lucide-react'
 import type { WarehouseSummary } from '@/lib/types'
 import { Button } from '@/components/ui'
 import { arc, project } from './geo'
+import { riskBand, riskText } from './risk'
 import { useTwin, type PlanOverlay } from './store'
 import s from './twin.module.css'
 
 const LIME = '#B5E33B'
+
 
 /** The plan overlay for the current workspace, if one is shown. */
 export function useActivePlan(): PlanOverlay | null {
@@ -25,6 +27,19 @@ export function PlanOverlay3D({ warehouses }: { warehouses: Map<string, Warehous
   if (!plan) return null
   return (
     <group>
+      {plan.risk?.map(r => {
+        const w = warehouses.get(r.warehouseId)
+        if (!w) return null
+        const [x, z] = project(w.latitude, w.longitude)
+        const radius = 1.4 + Math.sqrt(w.capacityM3) / 28
+        const p = r.withPlan ?? r.probability
+        return (
+          <mesh key={`risk-${r.warehouseId}`} rotation-x={-Math.PI / 2} position={[x, 0.02, z]}>
+            <ringGeometry args={[radius * 1.36, radius * (1.42 + p * 0.5), 64]} />
+            <meshBasicMaterial color={riskBand(p)} transparent opacity={0.85} toneMapped={false} />
+          </mesh>
+        )
+      })}
       {plan.warehouseIds.map(id => {
         const w = warehouses.get(id)
         if (!w) return null
@@ -105,6 +120,18 @@ export function PlanOverlay2D({ warehouses, radius }: { warehouses: Map<string, 
         const [x, z] = project(w.latitude, w.longitude)
         return <circle key={id} cx={x} cy={z} r={radius(w) + 1.35} fill="none" stroke={LIME} strokeWidth={0.26} />
       })}
+      {plan.risk?.map(r => {
+        const w = warehouses.get(r.warehouseId)
+        if (!w) return null
+        const [x, z] = project(w.latitude, w.longitude)
+        const p = r.withPlan ?? r.probability
+        return (
+          <g key={`risk-${r.warehouseId}`}>
+            <circle cx={x} cy={z} r={radius(w) + 1.9} fill="none" stroke={riskBand(p)} strokeWidth={0.3 + p * 0.4} />
+            <text x={x} y={z + radius(w) + 3.4} textAnchor="middle" className={s.planLabel2d}>P(stock-out) {riskText(r)}</text>
+          </g>
+        )
+      })}
     </g>
   )
 }
@@ -121,6 +148,9 @@ export function PlanBanner() {
       <div className={s.planBannerText}>
         <strong>{plan.number} {plan.kind}</strong>
         <span>{plan.headline}</span>
+        {plan.risk && plan.risk.length > 0 && (
+          <span>Predicted stock-out risk (worst position per site{plan.risk.some(r => r.withPlan !== null) ? ', as is → with plan' : ''}): {plan.risk.slice(0, 4).map(r => `${r.code} ${riskText(r)}`).join(' · ')}</span>
+        )}
       </div>
       <Link to={`/w/${workspaceId}/${plan.link}`} className={s.planBannerLink}>Open</Link>
       <Button size="sm" variant="ghost" iconOnly icon={<X size={14} />} aria-label="Clear plan overlay" onClick={() => showPlan(null)} />

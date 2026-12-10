@@ -32,7 +32,9 @@ public static class DependencyInjection
         services.AddScoped<DirectiveService>();
         services.AddSingleton<AiReadingCache>();
         services.TryAddSingleton<IDirectiveAssistant, DisabledDirectiveAssistant>();
+        services.TryAddSingleton<Knowledge.ICopilotWriter, Knowledge.DisabledCopilotWriter>();
         services.AddScoped<DirectiveExecutor>();
+        services.AddScoped<WorkforceOptimiser>();
         services.AddScoped<ProposalExecutor>();
         services.AddScoped<ProposalService>();
         services.AddScoped<DisruptionService>();
@@ -47,6 +49,12 @@ public static class DependencyInjection
         services.AddScoped<Inventory.StockImporter>();
         services.AddScoped<MasterData.MasterDataService>();
         services.AddScoped<MasterData.MasterDataImporter>();
+        services.TryAddSingleton<Intelligence.IMlService, Intelligence.DisabledMlService>();
+        services.AddScoped<Intelligence.ForecastService>();
+        services.AddScoped<Intelligence.OptimizationService>();
+        services.AddScoped<Intelligence.RiskSimulationService>();
+        services.AddScoped<Knowledge.KnowledgeService>();
+        services.AddScoped<Governance.GovernanceService>();
         services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly, includeInternalTypes: true);
         return services;
     }

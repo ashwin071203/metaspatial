@@ -19,6 +19,8 @@ public sealed class ProblemExceptionHandler(IProblemDetailsService problems, ILo
             ForbiddenException f => (403, f.Message, null),
             Domain.Proposals.ApprovalNotAllowedException a => (403, a.Message, null),
             ConflictException c => (409, c.Message, null),
+            Application.Intelligence.MlUnavailableException m => (503, m.Message, null),
+            Application.Intelligence.MlRejectedException r => (422, r.Message, new Dictionary<string, string[]> { ["model"] = r.Problems.ToArray() }),
             DomainException d => (422, d.Message, null),
             DbUpdateConcurrencyException => (409, "The record was changed by someone else. Refresh and try again.", null),
             BadHttpRequestException b => (b.StatusCode, "Malformed request.", null),

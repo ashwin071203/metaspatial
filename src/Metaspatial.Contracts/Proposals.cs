@@ -5,9 +5,10 @@ namespace Metaspatial.Contracts.Proposals;
 public sealed record CreateProposalRequest(string OptionKey, string? Note);
 public sealed record DecisionRequest(string? Comment);
 
-public sealed record ProposalSummaryDto(Guid Id, string Number, Guid DirectiveId, string DirectiveNumber, string OptionKey, string Title, string Status,
+/// <summary>DirectiveNumber holds the source's number (DIR-… or OPT-…); Source says which. DirectiveId is null for optimisation proposals.</summary>
+public sealed record ProposalSummaryDto(Guid Id, string Number, Guid? DirectiveId, string DirectiveNumber, string OptionKey, string Title, string Status,
     decimal TotalCost, decimal NetBenefit, Guid ProposedByUserId, string ProposedBy, DateTimeOffset ProposedAt, string? DecidedBy,
-    DateTimeOffset? ClosedAt, string? Outcome);
+    DateTimeOffset? ClosedAt, string? Outcome, string Source = "Directive", Guid? OptimizationRunId = null);
 
 public sealed record ProposalDecisionDto(string Name, string RoleName, decimal ApprovalLimit, string Decision, string? Comment, DateTimeOffset DecidedAt);
 

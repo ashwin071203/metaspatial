@@ -61,8 +61,11 @@ public static class Workforce
     private static readonly TimeSpan LoadingTime = TimeSpan.FromHours(1);
     private static readonly TimeSpan UrgentLoadingTime = TimeSpan.FromMinutes(30);
 
-    /// <summary>Supervisor: decomposes the directive into a task graph appropriate to its intent.</summary>
-    public static void PlanTasks(Directive d, DirectiveRequirements r)
+    /// <summary>
+    /// Supervisor: decomposes the directive into a task graph appropriate to its intent. With an optimiser available, a solver step
+    /// adds one more transfer option for the finance agent to cost alongside the heuristic ones.
+    /// </summary>
+    public static void PlanTasks(Directive d, DirectiveRequirements r, bool optimiser = false)
     {
         d.AddTask("scope", AgentKind.Supervisor, "Resolve scope", []);
         d.AddTask("forecast", AgentKind.Demand, "Forecast demand", ["scope"]);
@@ -74,7 +77,13 @@ public static class Workforce
         }
         d.AddTask("logistics", AgentKind.Logistics, "Plan transfers", ["projection"]);
         d.AddTask("procurement", AgentKind.Procurement, "Source the remaining gap", ["logistics"]);
-        d.AddTask("finance", AgentKind.Finance, "Cost and compare options", ["logistics", "procurement"]);
+        if (optimiser)
+        {
+            // Never blocks the plan: an unavailable solver is reported by the step and the heuristic options stand.
+            d.AddTask("optimise", AgentKind.Logistics, "Optimise transfers (OR-Tools)", ["projection"], budgetMs: 45_000, maxAttempts: 1);
+            d.AddTask("finance", AgentKind.Finance, "Cost and compare options", ["logistics", "procurement", "optimise"]);
+        }
+        else d.AddTask("finance", AgentKind.Finance, "Cost and compare options", ["logistics", "procurement"]);
         d.AddTask("plan", AgentKind.Supervisor, "Recommend a plan", ["finance"]);
     }
 
@@ -95,7 +104,7 @@ public static class Workforce
         {
             case "scope": run.Scope.Clear(); run.ScopeIds.Clear(); break;
             case "projection": run.Risks.Clear(); run.Baseline = []; break;
-            case "logistics": run.Options.Clear(); break;
+            case "logistics": run.Options.RemoveAll(o => o.Key != WorkforceOptimiser.OptionKey); break;
             case "procurement": run.Options.RemoveAll(o => o.Key == "expedite_spot"); break;
             case "finance": foreach (var o in run.Options) o.Evaluation = null; break;
             case "plan": run.Plan = null; break;

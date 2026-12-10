@@ -13,6 +13,7 @@ import { useTwin } from '@/features/twin/store'
 import { OptionDetail, OptionsTable } from '@/features/directives/DirectiveView'
 import { awaitsDecisionBy, useDecideProposal, useProposal, useProposals, useWithdrawProposal, type ProposalFilter } from './api'
 import { ProposalStatusBadge } from './ProposalStatusBadge'
+import { LineagePanel } from './LineagePanel'
 import c from '@/features/directives/command.module.css'
 import s from './approvals.module.css'
 
@@ -123,8 +124,11 @@ function ProposalView({ workspaceId, id }: { workspaceId: string; id: string }) 
     <div className={c.detail}>
       <Panel
         title={<span className={c.detailTitle}><span className="mono">{p.number}</span><ProposalStatusBadge status={p.status} /></span>}
-        subtitle={<>From <Link to={`/w/${workspaceId}/command?d=${p.directiveId}`} className="mono">{p.directiveNumber}</Link> · proposed by {p.proposedBy} {fmt.dateTime(p.proposedAt)} · planned {fmt.dateTime(d.plannedAt)}</>}
-        actions={can(P.networkRead) && <Button size="sm" icon={<Globe2 size={14} />} onClick={preview}>{p.status === 'Pending' ? 'Preview on twin' : 'Show on twin'}</Button>}>
+        subtitle={<>From <Link to={p.optimizationRunId ? `/w/${workspaceId}/optimization?run=${p.optimizationRunId}` : `/w/${workspaceId}/command?d=${p.directiveId}`} className="mono">{p.directiveNumber}</Link> · proposed by {p.proposedBy} {fmt.dateTime(p.proposedAt)} · planned {fmt.dateTime(d.plannedAt)}</>}
+        actions={<>
+          {p.status === 'Pending' && can(P.intelligenceRun) && <Button size="sm" variant="ghost" onClick={() => navigate(`/w/${workspaceId}/simulation?proposal=${p.id}`)}>Simulate risk</Button>}
+          {can(P.networkRead) && <Button size="sm" icon={<Globe2 size={14} />} onClick={preview}>{p.status === 'Pending' ? 'Preview on twin' : 'Show on twin'}</Button>}
+        </>}>
         <h3 className={c.headline}>{p.title}</h3>
         <p className={c.rationale}>{d.description}</p>
         {d.note && <blockquote className={c.quote}><span className={s.noteBy}>{p.proposedBy}:</span> {d.note}</blockquote>}
@@ -137,6 +141,8 @@ function ProposalView({ workspaceId, id }: { workspaceId: string; id: string }) 
       </Panel>
 
       {p.status === 'Pending' ? <DecisionPanel workspaceId={workspaceId} d={d} /> : <OutcomePanel d={d} />}
+
+      <LineagePanel workspaceId={workspaceId} proposalId={p.id} />
 
       <Panel title="Routing" subtitle="Roles whose approval limit covers this spend, and how many members of this workspace hold each">
         {d.routing.length === 0

@@ -1,0 +1,65 @@
+/* Demand Intelligence — layout, run list and forecast chart. Chart styles follow Scenario Studio's. */
+.notice { display: flex; gap: 10px; align-items: flex-start; color: var(--text-2); font-size: var(--fs-sm); }
+.notice svg { color: var(--warning); flex: none; margin-top: 2px; }
+
+.layout { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 16px; align-items: start; }
+.side, .main { display: grid; gap: 16px; min-width: 0; }
+@media (max-width: 1100px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.runs { list-style: none; margin: 0; padding: 0; max-height: 520px; overflow: auto; }
+.runItem { display: grid; gap: 3px; width: 100%; padding: 10px 16px; border: 0; border-top: 1px solid var(--border); border-left: 2px solid transparent;
+  background: none; color: var(--text); text-align: left; cursor: pointer; font: inherit; }
+.runs li:first-child .runItem { border-top: 0; }
+.runItem:hover { background: var(--bg-2); }
+.runItem:focus-visible { outline: 2px solid var(--accent-400); outline-offset: -2px; }
+.runActive { background: var(--bg-2); border-left-color: var(--accent-400); }
+.runTop { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.runSub { color: var(--muted); font-size: var(--fs-xs); }
+
+.wrap { white-space: normal !important; min-width: 240px; color: var(--text-2); }
+.clickable { cursor: pointer; }
+.clickable:hover td { background: var(--bg-2); }
+.clickable:focus-visible { outline: 2px solid var(--accent-400); outline-offset: -2px; }
+
+.trace { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; margin: 0; padding: 12px 16px; font-size: var(--fs-sm); }
+.trace dt { color: var(--muted); }
+.trace dd { margin: 0; overflow: hidden; text-overflow: ellipsis; }
+
+.seriesBody { display: grid; gap: 18px; }
+.h3 { margin: 0 0 8px; font-size: var(--fs-sm); font-weight: 650; color: var(--text); }
+.big { margin: 0 0 4px; font-size: var(--fs-lg, 1.15rem); font-weight: 650; font-variant-numeric: tabular-nums; }
+.unusual { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: var(--fs-sm); }
+
+/* Chart */
+.chart { position: relative; }
+.chart svg { display: block; overflow: visible; cursor: crosshair; touch-action: pan-y; }
+.legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: var(--fs-xs); color: var(--text-2); margin-bottom: 6px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i, .tooltip i { display: inline-block; width: 14px; height: 2px; border-radius: 2px; flex: none; }
+.legend i.bandKey { height: 10px; opacity: 0.16; }
+.legend i.dashKey { background: none !important; border-top: 2px dashed currentColor; height: 0; }
+.grid { stroke: var(--border); stroke-width: 1; opacity: 0.6; }
+.axisBase { stroke: var(--border-strong); stroke-width: 1; }
+.tick { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.today { stroke: var(--text-2); stroke-width: 1; opacity: 0.5; }
+.todayLabel { fill: var(--muted); font-size: 11px; }
+.crosshair { stroke: var(--text-2); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.7; }
+.marker { stroke: var(--bg-1); stroke-width: 2; }
+.tooltip { position: absolute; top: 34px; pointer-events: none; display: grid; gap: 4px; min-width: 170px; padding: 8px 10px; border-radius: var(--r-md);
+  background: var(--bg-3); border: 1px solid var(--border-strong); box-shadow: 0 8px 24px rgb(0 0 0 / 0.35); font-size: var(--fs-xs); color: var(--muted); z-index: 2; }
+.tooltip div { display: flex; align-items: center; gap: 6px; }
+.tooltip b { color: var(--text); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.tooltipHead { color: var(--text-2); font-weight: 600; }
+.tableView { margin-top: 8px; font-size: var(--fs-sm); }
+.tableView summary { cursor: pointer; color: var(--muted); font-size: var(--fs-xs); }
+.tableScroll { max-height: 280px; overflow: auto; margin-top: 8px; }
+.table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.table th, .table td { padding: 6px 12px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+.table thead th { position: sticky; top: 0; background: var(--bg-1); font-size: var(--fs-2xs); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+
+/* Optimisation form */
+.terms { font-size: var(--fs-sm); }
+.terms summary { cursor: pointer; color: var(--text-2); font-size: var(--fs-xs); margin-bottom: 8px; }
+.cellInput { width: 88px; text-align: right; padding: 4px 8px; }
+.check { display: flex; gap: 8px; align-items: center; font-size: var(--fs-sm); color: var(--text-2); }
+.actions { display: inline-flex; gap: 8px; align-items: center; flex-wrap: wrap; }

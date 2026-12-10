@@ -16,7 +16,7 @@ namespace Metaspatial.Application.Directives;
 /// timeline clients see is the real one. Requires a system tenant context for the directive's workspace.
 /// </summary>
 public sealed class DirectiveExecutor(IAppDbContext db, ITenantContext tenant, IDirectiveNotifier notifier, ILogger<DirectiveExecutor> log,
-    TimeProvider time)
+    TimeProvider time, WorkforceOptimiser optimiser)
 {
     public async Task ExecuteAsync(Guid directiveId, CancellationToken ct)
     {
@@ -81,7 +81,9 @@ public sealed class DirectiveExecutor(IAppDbContext db, ITenantContext tenant, I
             budget.CancelAfter(task.BudgetMs);
             try
             {
-                var result = await Task.Run(() => Workforce.Run(task.Key, run, budget.Token), budget.Token);
+                var result = task.Key == "optimise"
+                    ? await optimiser.RunAsync(run, budget.Token)
+                    : await Task.Run(() => Workforce.Run(task.Key, run, budget.Token), budget.Token);
                 task.Succeed(result.Summary, JsonSerializer.Serialize(result.Output, DirectiveService.Json), Elapsed(clock));
                 await SaveAsync(directive, ct);
                 return true;

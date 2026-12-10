@@ -297,7 +297,7 @@ export function OptionDetail({ option: o, action }: { option: PlanOption; action
         <ul className={s.moves}>
           {o.purchases.map(p => (
             <li key={`${p.warehouseCode}-${p.sku}`}>
-              <span className={s.route}>Spot buy → <span className="mono">{p.warehouseCode}</span></span>
+              <span className={s.route}>{p.supplierCode ? <>Buy from <span className="mono">{p.supplierCode}</span></> : 'Spot buy'} → <span className="mono">{p.warehouseCode}</span></span>
               <span>{p.sku} ×{fmt.number(p.units)}</span>
               <span className={s.muted}>arrives {fmt.short(p.expectedArrival)} · {fmt.inr(p.cost)}</span>
             </li>

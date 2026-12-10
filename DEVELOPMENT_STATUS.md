@@ -1,6 +1,6 @@
 # Development status
 
-_Last updated: 2026-12-09 · Milestone 6 (Procurement, logistics, finance) complete — all planned milestones built_
+_Last updated: 2026-12-10 · AI expansion built and verified (see "AI expansion")_
 
 ## Completed
 
@@ -73,6 +73,21 @@ The user asked for a production application on real data, without fake data. Dec
 - **Showcase mode (2026-12-10):** with `Seed__Demo=true` and `Demo__OneClick=true` (set in local user-secrets for :5080) the sign-in page offers "Try the demo company": one click per role, labelled "Fictional data", locked against people/role/master-data/password changes. The fresh-install stack must then be started with `Seed__Demo=false`.
 - **Fresh-install stack:** API :5082 on a scratch database and web :5175 (`npm run dev:fresh`). Used by `npm run e2e:fresh`.
 
+## AI expansion (2026-12-10)
+
+Predict → Optimize → Simulate → Explain → Validate → Approve → Execute. Design: [docs/AI_ARCHITECTURE.md](docs/AI_ARCHITECTURE.md). Audit of the starting point: [docs/AI_EXPANSION_AUDIT.md](docs/AI_EXPANSION_AUDIT.md). Detailed test status: [docs/TESTING_AND_VERIFICATION.md](docs/TESTING_AND_VERIFICATION.md).
+
+| Feature | Status |
+|---|---|
+| ML service (FastAPI, internal token, read-only container) | Built; 52 / 52 pytest pass. Runtime image verified (read-only root, uid 10001, 401 without the token); not yet run under compose with the full stack |
+| Demand Intelligence (5 models, rolling-origin backtests, MAE/RMSE/WAPE/MASE, no MAPE, intervals, TreeSHAP) | Built and tested (.NET with scripted ML double, .NET against the real ML service, pytest) |
+| Optimization Center (CP-SAT transfers, procurement, logistics; proof status; proposals through approvals) | Built and tested |
+| Predictive twin (seeded Monte Carlo, plan on the same draws, 3D + 2D overlays) | Built and tested |
+| Control Tower optimise step in directives | Built and tested (2 tests) |
+| Knowledge Copilot (uploads, hybrid retrieval, reranking, role ACL, injection screening, checked citations, optional Claude) | Built and tested (17 tests, scripted and against the real ML service). Real Claude answers and PDF/DOCX uploads through the API not verified |
+| Governance (decision lineage panel, model registry) | Built and tested |
+| pgvector Postgres image (`db/Dockerfile`) | Built; migrations apply, `vector` 0.8.1 loads and cosine distance is correct |
+
 ## Next
 
 All five roadmap phases are done. Candidates: partial PO receipts and customer returns; lost-margin measurement in live workspaces (needs recorded stock-out demand); live RFQs with real supplier quotes; scheduled backups and monitoring/alerting; budgets per cost centre; a backplane for multi-instance hosting (see Known issues).
@@ -89,8 +104,8 @@ All five roadmap phases are done. Candidates: partial PO receipts and customer r
 
 | Suite | Result |
 |---|---|
-| Backend unit + integration (`dotnet test`, Testcontainers PostgreSQL) | ✅ 131 / 131 (2026-12-10; includes live operations, live forecasts, production start-up checks and API security headers) |
-| Frontend unit (`npm test`, Vitest) | ✅ 21 / 21 |
+| Backend unit + integration (`dotnet test`, Testcontainers PostgreSQL) | ✅ 170 / 170 (2026-12-10). `ScenarioTests.The_control_world_matches…` failed once and passed on rerun — timing-sensitive |
+| Frontend unit (`npm test`, Vitest) | ✅ 24 / 24 (2026-12-10) |
 | Backup / restore scripts | ✅ sh and ps1 round trips into a scratch database; per-table row counts identical for the live and demo databases |
 | End-to-end, demo stack (`npm run e2e`, Playwright + Chrome) | ✅ 22 / 22 (2026-12-10; suite resets the demo simulation before and after) |
 | End-to-end, fresh install (`npm run e2e:fresh`) | ✅ 2 / 2 (2026-12-10): (1) setup → live empty twin → invite → accept → reset link → password change → remove member; (2) master data by CSV → invitations → opening stock → sale → PO placed and received → shipment planned, departed, delivered → ledger and positions checked. Needs a dropped scratch database before each run |

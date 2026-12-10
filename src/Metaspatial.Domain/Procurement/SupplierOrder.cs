@@ -14,7 +14,7 @@ public sealed class SupplierOrder : Entity, IWorkspaceScoped
     private SupplierOrder() { }
 
     public SupplierOrder(Guid workspaceId, string number, Guid warehouseId, Guid productId, int units, decimal totalCost,
-        DateTimeOffset orderedAt, DateTimeOffset expectedArrival, Guid? proposalId)
+        DateTimeOffset orderedAt, DateTimeOffset expectedArrival, Guid? proposalId, Guid? supplierId = null)
     {
         if (units <= 0) throw new DomainException("A supplier order needs a positive quantity.");
         if (totalCost < 0) throw new DomainException("A supplier order cannot have a negative cost.");
@@ -30,6 +30,7 @@ public sealed class SupplierOrder : Entity, IWorkspaceScoped
         ExpectedArrival = expectedArrival;
         PromisedArrival = expectedArrival;
         ProposalId = proposalId;
+        SupplierId = supplierId;
         Status = SupplierOrderStatus.Open;
     }
 

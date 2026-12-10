@@ -77,8 +77,24 @@ public sealed class DatabaseSeeder(AppDbContext db, UserManager<AppUser> users, 
     private async Task SyncPermissionsAsync(CancellationToken ct)
     {
         var existing = await db.PermissionRecords.Select(p => p.Key).ToListAsync(ct);
-        foreach (var p in Permissions.All.Where(p => !existing.Contains(p.Key)))
+        var added = Permissions.All.Where(p => !existing.Contains(p.Key)).ToList();
+        foreach (var p in added)
             db.PermissionRecords.Add(new PermissionRecord(p.Key, p.Module, p.Description));
+        await db.SaveChangesAsync(ct);
+
+        // A permission that is new to this database is granted once to the system roles whose template includes it, so existing
+        // organizations get new modules without manual role edits. This runs only when the key first appears; if an
+        // administrator later removes it from a role, it stays removed.
+        if (added.Count == 0 || existing.Count == 0) return;
+        var keys = added.Select(p => p.Key).ToHashSet();
+        var roles = await db.Set<Role>().Include(r => r.Permissions).Where(r => r.IsSystem).ToListAsync(ct);
+        foreach (var role in roles)
+        {
+            var template = SystemRoles.Templates.FirstOrDefault(t => t.Key == role.Key);
+            if (template is null) continue;
+            var grant = template.Permissions.Where(keys.Contains).ToList();
+            if (grant.Count > 0) role.SetPermissions(role.Permissions.Select(p => p.PermissionKey).Concat(grant));
+        }
         await db.SaveChangesAsync(ct);
     }
 

@@ -102,15 +102,20 @@ public sealed class ProposalExecutor(IAppDbContext db, TimeProvider time)
         var orderNumbers = (await db.SupplierOrders.Select(o => o.Number).ToListAsync(ct)).ToHashSet();
         var orderSerial = orderNumbers.Count;
         var orders = new List<SupplierOrder>();
+        var chosenSuppliers = option.Purchases.Where(p => p.SupplierId is not null).Select(p => p.SupplierId!.Value).Distinct().ToList();
+        var suppliers = chosenSuppliers.Count == 0 ? new HashSet<Guid>()
+            : (await db.Suppliers.AsNoTracking().Where(s => chosenSuppliers.Contains(s.Id)).Select(s => s.Id).ToListAsync(ct)).ToHashSet();
         foreach (var p in option.Purchases)
         {
             if (!warehouses.ContainsKey(p.WarehouseId) || !products.ContainsKey(p.ProductId))
                 throw new ExecutionBlockedException($"{p.Sku} at {p.WarehouseCode} no longer exists in this workspace.");
+            if (p.SupplierId is { } sid && !suppliers.Contains(sid))
+                throw new ExecutionBlockedException($"Supplier {p.SupplierCode} chosen for {p.Sku} no longer exists in this workspace. Run the optimisation again.");
             var lead = p.ExpectedArrival - proposal.PlannedAt;
             string number;
             do number = $"PO-{now.ToOffset(DemandModel.Ist):yy}-{++orderSerial:0000}"; while (!orderNumbers.Add(number));
             orders.Add(new SupplierOrder(ws.Id, number, p.WarehouseId, p.ProductId, p.Units, p.Cost, now,
-                now + (lead < TimeSpan.FromHours(1) ? TimeSpan.FromHours(1) : lead), proposal.Id));
+                now + (lead < TimeSpan.FromHours(1) ? TimeSpan.FromHours(1) : lead), proposal.Id, p.SupplierId));
         }
 
         if (created.Count == 0 && orders.Count == 0) throw new ExecutionBlockedException("The option has nothing to execute.");
@@ -127,7 +132,7 @@ public sealed class ProposalExecutor(IAppDbContext db, TimeProvider time)
         if (result.Shipments.Count > 0) parts.Add($"{result.Shipments.Count} shipment{(result.Shipments.Count == 1 ? "" : "s")} planned");
         if (result.Orders.Count > 0) parts.Add($"{result.Orders.Count} supplier order{(result.Orders.Count == 1 ? "" : "s")} placed");
         var e = new SimulationEvent(ws.Id, now, SimulationEventKind.ProposalExecuted, EventSeverity.Info, $"{proposal.Number} executed: {string.Join(", ", parts)}",
-            $"{proposal.Title} for {proposal.DirectiveNumber}. " + string.Join(" ", result.Shipments.Select(s => $"{s.Number} {s.FromCode} → {s.ToCode} departs {s.PlannedDeparture.ToOffset(DemandModel.Ist):dd MMM HH:mm} IST."))
+            $"{proposal.Title} from {proposal.DirectiveNumber}. " + string.Join(" ", result.Shipments.Select(s => $"{s.Number} {s.FromCode} → {s.ToCode} departs {s.PlannedDeparture.ToOffset(DemandModel.Ist):dd MMM HH:mm} IST."))
             + (ws.IsLive ? " Record departures in Logistics and deliveries in Procurement as they happen." : ""),
             created.FirstOrDefault().Shipment?.DestinationWarehouseId ?? orders.FirstOrDefault()?.WarehouseId);
         db.SimulationEvents.Add(e);

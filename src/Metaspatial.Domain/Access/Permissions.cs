@@ -23,6 +23,10 @@ public static class Permissions
     public const string RolesManage = "roles.manage";
     public const string AuditRead = "audit.read";
     public const string WorkspaceManage = "workspace.manage";
+    public const string IntelligenceRead = "intelligence.read";
+    public const string IntelligenceRun = "intelligence.run";
+    public const string KnowledgeRead = "knowledge.read";
+    public const string KnowledgeManage = "knowledge.manage";
 
     public sealed record Definition(string Key, string Module, string Description);
 
@@ -48,6 +52,10 @@ public static class Permissions
         new(RolesManage, "Administration", "Edit role permissions"),
         new(AuditRead, "Administration", "Inspect audit records"),
         new(WorkspaceManage, "Administration", "Configure workspace settings"),
+        new(IntelligenceRead, "Intelligence", "View demand forecasts, optimisation runs, Monte Carlo results and model explanations"),
+        new(IntelligenceRun, "Intelligence", "Run demand forecasts, optimisations and Monte Carlo simulations"),
+        new(KnowledgeRead, "Knowledge", "Ask the copilot and read documents shared with your role"),
+        new(KnowledgeManage, "Knowledge", "Upload, restrict and delete documents"),
     ];
 
     public static bool Exists(string key) => All.Any(p => p.Key == key);

@@ -3,6 +3,8 @@ using Metaspatial.Application.Directives;
 using Metaspatial.Infrastructure.Ai;
 using Metaspatial.Infrastructure.Audit;
 using Metaspatial.Infrastructure.Identity;
+using Metaspatial.Infrastructure.Ml;
+using Metaspatial.Application.Intelligence;
 using Metaspatial.Infrastructure.Persistence;
 using Metaspatial.Infrastructure.Seeding;
 using Microsoft.AspNetCore.Identity;
@@ -42,10 +44,41 @@ public static class DependencyInjection
         services.AddScoped<IUserDirectory, UserDirectory>();
         services.AddScoped<IAuditLog, AuditLog>();
         AddDirectiveAssistant(services, config);
+        AddMlService(services, config);
+        services.AddScoped<Application.Knowledge.IKnowledgeIndex, Knowledge.PostgresKnowledgeIndex>();
         services.AddScoped<DatabaseSeeder>();
         services.AddSingleton<SetupCode>();
         services.AddScoped<AccountService>();
         return services;
+    }
+
+    /// <summary>
+    /// The internal ML service, when Ml:BaseUrl is set. Each call has a per-attempt timeout, up to two retries on transient
+    /// failures (the calls are pure computations, so retrying is safe) and a circuit breaker so a failing service is not hammered.
+    /// Without it, the ML features report that they are unavailable and everything else works.
+    /// </summary>
+    private static void AddMlService(IServiceCollection services, IConfiguration config)
+    {
+        var options = config.GetSection(MlOptions.Section).Get<MlOptions>() ?? new MlOptions();
+        if (string.IsNullOrWhiteSpace(options.BaseUrl))
+        {
+            services.TryAddSingleton<IMlService, DisabledMlService>();
+            return;
+        }
+        var attempt = TimeSpan.FromSeconds(Math.Clamp(options.TimeoutSeconds, 5, 600));
+        services.AddHttpClient<IMlService, MlServiceClient>(c =>
+            {
+                c.BaseAddress = new Uri(options.BaseUrl.TrimEnd('/') + "/");
+                c.Timeout = Timeout.InfiniteTimeSpan; // the resilience pipeline owns timeouts
+                if (!string.IsNullOrEmpty(options.InternalToken)) c.DefaultRequestHeaders.Add("X-Internal-Token", options.InternalToken);
+            })
+            .AddStandardResilienceHandler(o =>
+            {
+                o.AttemptTimeout.Timeout = attempt;
+                o.TotalRequestTimeout.Timeout = attempt * 2.5;
+                o.CircuitBreaker.SamplingDuration = attempt * 2;
+                o.Retry.MaxRetryAttempts = 2;
+            });
     }
 
     /// <summary>
@@ -69,5 +102,6 @@ public static class DependencyInjection
                 : new Anthropic.AnthropicClient { ApiKey = key, Timeout = timeout, MaxRetries = 1 };
         });
         services.Replace(ServiceDescriptor.Singleton<IDirectiveAssistant, ClaudeDirectiveAssistant>());
+        services.Replace(ServiceDescriptor.Singleton<Application.Knowledge.ICopilotWriter, ClaudeCopilotWriter>());
     }
 }

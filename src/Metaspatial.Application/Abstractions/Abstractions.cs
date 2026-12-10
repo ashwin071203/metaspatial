@@ -4,6 +4,9 @@ using Metaspatial.Domain.Inventory;
 using Metaspatial.Domain.Logistics;
 using Metaspatial.Domain.Network;
 using Metaspatial.Domain.Directives;
+using Metaspatial.Domain.Governance;
+using Metaspatial.Domain.Intelligence;
+using Metaspatial.Domain.Knowledge;
 using Metaspatial.Domain.Procurement;
 using Metaspatial.Domain.Proposals;
 using Metaspatial.Domain.Simulation;
@@ -49,6 +52,15 @@ public interface IAppDbContext
     DbSet<Supplier> Suppliers { get; }
     DbSet<Rfq> Rfqs { get; }
     DbSet<RfqQuote> RfqQuotes { get; }
+    DbSet<ModelVersion> ModelVersions { get; }
+    DbSet<ForecastRun> ForecastRuns { get; }
+    DbSet<ForecastSeries> ForecastSeries { get; }
+    DbSet<OptimizationRun> OptimizationRuns { get; }
+    DbSet<RiskSimulation> RiskSimulations { get; }
+    DbSet<KnowledgeDocument> KnowledgeDocuments { get; }
+    DbSet<KnowledgeChunk> KnowledgeChunks { get; }
+    DbSet<KnowledgeQuery> KnowledgeQueries { get; }
+    Microsoft.EntityFrameworkCore.ChangeTracking.ChangeTracker ChangeTracker { get; }
     Task<int> SaveChangesAsync(CancellationToken ct = default);
 }
 

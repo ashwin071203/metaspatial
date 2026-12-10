@@ -24,6 +24,10 @@ const AuditPage = lazy(() => import('@/features/admin/AuditPage'))
 const CommandPage = lazy(() => import('@/features/directives/CommandPage'))
 const ApprovalsPage = lazy(() => import('@/features/approvals/ApprovalsPage'))
 const ScenarioStudioPage = lazy(() => import('@/features/scenarios/ScenarioStudioPage'))
+const DemandIntelligencePage = lazy(() => import('@/features/intelligence/DemandIntelligencePage'))
+const OptimizationPage = lazy(() => import('@/features/intelligence/OptimizationPage'))
+const RiskSimulationPage = lazy(() => import('@/features/intelligence/RiskSimulationPage'))
+const CopilotPage = lazy(() => import('@/features/knowledge/CopilotPage'))
 const ProcurementPage = lazy(() => import('@/features/operations/ProcurementPage'))
 const LogisticsPage = lazy(() => import('@/features/operations/LogisticsPage'))
 const FinancePage = lazy(() => import('@/features/operations/FinancePage'))
@@ -118,6 +122,10 @@ const router = createBrowserRouter([
               { path: 'command', element: <Guard permission={P.agentsRead}><CommandPage /></Guard> },
               { path: 'approvals', element: <Guard permission={P.agentsRead}><ApprovalsPage /></Guard> },
               { path: 'scenarios', element: <Guard permission={P.networkRead}><ScenarioStudioPage /></Guard> },
+              { path: 'intelligence', element: <Guard permission={P.intelligenceRead}><DemandIntelligencePage /></Guard> },
+              { path: 'optimization', element: <Guard permission={P.intelligenceRead}><OptimizationPage /></Guard> },
+              { path: 'simulation', element: <Guard permission={P.intelligenceRead}><RiskSimulationPage /></Guard> },
+              { path: 'copilot', element: <Guard permission={P.knowledgeRead}><CopilotPage /></Guard> },
               { path: 'inventory', element: <Guard permission={P.inventoryRead}><InventoryPage /></Guard> },
               { path: 'procurement', element: <Guard permission={P.procurementRead}><ProcurementPage /></Guard> },
               { path: 'logistics', element: <Guard permission={P.logisticsRead}><LogisticsPage /></Guard> },

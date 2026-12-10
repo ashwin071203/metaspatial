@@ -71,6 +71,8 @@ public static class WorkspaceEndpoints
             .RequirePermission(Permissions.InventoryRecord).WithTags("Inventory").Accepts<string>("text/csv").Produces<ImportResultDto>();
 
         ws.MapMasterDataEndpoints();
+        ws.MapIntelligenceEndpoints();
+        ws.MapKnowledgeEndpoints();
 
         var admin = ws.MapGroup("/admin").WithTags("Administration");
         admin.MapGet("/members", (AdminService s, CancellationToken ct) => s.ListMembersAsync(ct))
@@ -158,6 +160,10 @@ public static class WorkspaceEndpoints
 
         ws.MapGet("/proposals/{id:guid}", (Guid id, ProposalService s, CancellationToken ct) => s.GetAsync(id, ct))
             .RequirePermission(Permissions.AgentsRead).WithTags("Approvals").Produces<ProposalDetailDto>();
+
+        // Decision lineage: Predict → Optimize → Simulate → Explain → Validate → Approve → Execute, from stored records. Read-only.
+        ws.MapGet("/proposals/{id:guid}/lineage", (Guid id, Application.Governance.GovernanceService s, CancellationToken ct) => s.LineageAsync(id, ct))
+            .RequirePermission(Permissions.AgentsRead).WithTags("Approvals").Produces<Contracts.Governance.DecisionLineageDto>();
 
         ws.MapPost("/proposals/{id:guid}/approve", (Guid id, DecisionRequest req, ProposalService s, CancellationToken ct) => s.ApproveAsync(id, req, ct))
             .RequirePermission(Permissions.ApprovalsDecide).WithTags("Approvals").Produces<ProposalDetailDto>();

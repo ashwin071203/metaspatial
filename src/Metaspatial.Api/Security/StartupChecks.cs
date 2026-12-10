@@ -40,6 +40,9 @@ public static class StartupChecks
         if (production && config["ANTHROPIC_API_KEY"] is { Length: > 0 } key && !key.StartsWith("sk-ant-", StringComparison.Ordinal))
             problems.Add("ANTHROPIC_API_KEY does not look like an Anthropic API key. Leave it empty to use the built-in directive reader.");
 
+        if (!string.IsNullOrWhiteSpace(config["Ml:BaseUrl"]) && (config["Ml:InternalToken"] ?? "").Trim().Length < 24)
+            problems.Add("Ml:BaseUrl is set but Ml:InternalToken is missing or shorter than 24 characters. Set ML_INTERNAL_TOKEN to the same long random value for the API and the ML service.");
+
         return problems;
     }
 

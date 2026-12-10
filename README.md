@@ -58,9 +58,13 @@ The sidebar groups the modules the way an operations team works. Each person onl
 |---|---|
 | **Operations Twin** | 3D map of the network: sites coloured by stock risk, lanes, trucks moving in real time, and a live event ticker. Click a site for its stock, cover and inbound shipments. **Walk inside** opens a 3D warehouse with racks filled to actual stock levels. Layers show pending proposals as "ghosts" and draw recommended plans as routes. A 2D map is available on machines without WebGL. |
 | **Executive Overview** | KPIs (inventory value, stock-out risk, warehouse utilization, network days of cover, on-time shipments, fleet utilization), each with an explanation of how it is calculated. |
-| **Command** | Write *directives* in plain language. Chips show how the text was understood before you send it. Six deterministic agents (scope → forecast → projection → transfer plan → sourcing → costing) produce ranked options with their reasoning, timings and output. |
-| **Approvals** | Proposals routed by approval limit. Approve or reject with a note. Approval executes the plan: trucks are scheduled and purchase orders placed. If stock or trucks are no longer available, the approval is recorded but marked not executed, with the reason. |
+| **Command** | Write *directives* in plain language. Chips show how the text was understood before you send it. Six deterministic agents (scope → forecast → projection → transfer plan → sourcing → costing) produce ranked options with their reasoning, timings and output. With the ML service running, an extra **optimise** step adds an OR-Tools plan as one more option. |
+| **Approvals** | Proposals (from directives or the Optimization Center) routed by approval limit, each with a **decision lineage**: forecast → solver → simulation → approval → execution. Approve or reject with a note. Approval executes the plan: trucks are scheduled and purchase orders placed. If stock or trucks are no longer available, the approval is recorded but marked not executed, with the reason. |
 | **Scenario Studio** | What-if analysis with presets (*Festival rush*, *Highway washout*, *Supplier strike*) or your own lane closures, supplier delays and demand spikes. It shows control and scenario worlds side by side in 3D with a day scrubber, a lost-sales chart, CSV export and a print view. Checkpoints let you save and rewind the live simulation. |
+| **Demand Intelligence** | Backtested forecasts for 7, 14, 30 or 90 days from recorded sales: five models (seasonal naive, moving average, weekday profile, gradient boosting, XGBoost) compared by rolling-origin MAE / RMSE / WAPE / MASE, best chosen per position, intervals from backtest errors, SHAP for XGBoost, stock-out day and recommended order. Needs the ML service. |
+| **Optimization Center** | OR-Tools CP-SAT plans for transfers, procurement (MOQ, capacity, budget) and truck allocation. "Proven optimal" only when the solver proves it; infeasible problems say why. Transfer and procurement plans go to Approvals like any other. |
+| **Risk Simulation** | Seeded Monte Carlo of stock-outs over the coming days, as is and with a proposal or optimisation plan on the same draws. Results show on the twin (3D and 2D). |
+| **Knowledge Copilot** | Ask questions of uploaded PDF, DOCX, TXT, Markdown and CSV documents. Hybrid keyword + vector search with reranking, role-restricted documents, and answers cited to passages. Without an API key it quotes the passages; with one, Claude writes an answer whose citations are checked. |
 
 ### Records
 
@@ -379,7 +383,7 @@ The full list, the production rules and backup/restore are in [docs/DEPLOYMENT.m
 ## Tests
 
 ```bash
-dotnet test                 # 131 backend tests; Testcontainers starts PostgreSQL in Docker
+dotnet test                 # backend tests (incl. AI features); Testcontainers starts PostgreSQL + pgvector in Docker
 cd web && npm test          # Vitest unit tests
 cd web && npx tsc -b        # type check
 cd web && npm run lint      # oxlint
@@ -399,5 +403,8 @@ cd web && npm run e2e:fresh # Playwright first-run journey against an empty thro
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Design, module internals and architecture decision records |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Production configuration, start-up checks, headers, backup and restore |
 | [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) | What is built, test results, known issues |
+| [docs/AI_ARCHITECTURE.md](docs/AI_ARCHITECTURE.md) | AI features: Predict → Optimize → Simulate → Explain → Validate → Approve → Execute, with links to each feature’s document |
+| [docs/TESTING_AND_VERIFICATION.md](docs/TESTING_AND_VERIFICATION.md) | What is tested, last results, and what is not yet verified |
+| [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md) | Running the ML service, pgvector and optional Claude |
 | [web/README.md](web/README.md) | Frontend module map and conventions |
 | `http://localhost:5080/api/docs` | Interactive API reference (Development) |

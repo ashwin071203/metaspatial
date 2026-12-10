@@ -2,10 +2,13 @@ name: metaspatial
 
 # Development:  docker compose up -d            (PostgreSQL only; run API/web locally)
 # Full stack:   docker compose --profile app up -d --build   → http://localhost:8088
+# ML service:   docker compose --profile ml up -d --build    (forecasting, optimisation, document AI on 127.0.0.1:8090 for a locally run API)
 
 services:
   postgres:
-    image: postgres:17-alpine
+    # postgres:17-alpine plus pgvector (db/Dockerfile). The data volume is unchanged from the plain image.
+    build: ./db
+    image: metaspatial-postgres:17-pgvector
     environment:
       POSTGRES_DB: metaspatial
       POSTGRES_USER: metaspatial
@@ -39,11 +42,32 @@ services:
       # Optional fixed first-run setup code; otherwise one is generated and printed in the API log.
       Setup__Code: ${SETUP_CODE:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # Internal model service. Not published outside the compose network; the token is a shared secret (>= 24 chars).
+      Ml__BaseUrl: http://ml:8090
+      Ml__InternalToken: ${ML_INTERNAL_TOKEN:-}
     volumes:
       - dpkeys:/var/metaspatial/keys
     depends_on:
       postgres:
         condition: service_healthy
+    restart: unless-stopped
+
+  ml:
+    profiles: [app, ml]
+    build:
+      context: ./ml
+      target: runtime
+    environment:
+      # Refuses every request (503) until a token of at least 24 characters is set.
+      ML_INTERNAL_TOKEN: ${ML_INTERNAL_TOKEN:-}
+    # Loopback only, for an API run on the host. The containerised API uses http://ml:8090 on the compose network.
+    ports:
+      - "127.0.0.1:${ML_PORT:-8090}:8090"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
 
   web:

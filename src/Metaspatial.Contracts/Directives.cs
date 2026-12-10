@@ -41,8 +41,9 @@ public sealed record MoveLineDto(Guid ProductId, string Sku, int Units);
 public sealed record PlannedMoveDto(Guid FromWarehouseId, string FromCode, Guid ToWarehouseId, string ToCode, Guid LaneId, int Trucks,
     int Units, decimal Value, decimal VolumeM3, DateTimeOffset Departure, DateTimeOffset Eta, decimal Cost, IReadOnlyList<MoveLineDto> Lines);
 
+/// <summary>SupplierId/SupplierCode are set when an optimiser chose the supplier; agent plans leave them empty.</summary>
 public sealed record PlannedPurchaseDto(Guid WarehouseId, string WarehouseCode, Guid ProductId, string Sku, int Units, decimal Cost,
-    DateTimeOffset ExpectedArrival);
+    DateTimeOffset ExpectedArrival, Guid? SupplierId = null, string? SupplierCode = null);
 
 public sealed record PlanOptionDto(string Key, string Title, string Description, IReadOnlyList<PlannedMoveDto> Moves,
     IReadOnlyList<PlannedPurchaseDto> Purchases, decimal TransportCost, decimal PurchaseCost, decimal TotalCost, int UnitsMoved,

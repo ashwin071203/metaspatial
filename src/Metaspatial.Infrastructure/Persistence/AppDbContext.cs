@@ -8,6 +8,9 @@ using Metaspatial.Domain.Inventory;
 using Metaspatial.Domain.Logistics;
 using Metaspatial.Domain.Network;
 using Metaspatial.Domain.Directives;
+using Metaspatial.Domain.Governance;
+using Metaspatial.Domain.Intelligence;
+using Metaspatial.Domain.Knowledge;
 using Metaspatial.Domain.Procurement;
 using Metaspatial.Domain.Proposals;
 using Metaspatial.Domain.Simulation;
@@ -55,6 +58,14 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
     public DbSet<Supplier> Suppliers => Set<Supplier>();
     public DbSet<Rfq> Rfqs => Set<Rfq>();
     public DbSet<RfqQuote> RfqQuotes => Set<RfqQuote>();
+    public DbSet<ModelVersion> ModelVersions => Set<ModelVersion>();
+    public DbSet<ForecastRun> ForecastRuns => Set<ForecastRun>();
+    public DbSet<ForecastSeries> ForecastSeries => Set<ForecastSeries>();
+    public DbSet<OptimizationRun> OptimizationRuns => Set<OptimizationRun>();
+    public DbSet<RiskSimulation> RiskSimulations => Set<RiskSimulation>();
+    public DbSet<KnowledgeDocument> KnowledgeDocuments => Set<KnowledgeDocument>();
+    public DbSet<KnowledgeChunk> KnowledgeChunks => Set<KnowledgeChunk>();
+    public DbSet<KnowledgeQuery> KnowledgeQueries => Set<KnowledgeQuery>();
 
     // Identity already exposes "Roles"; the domain role set is exposed through the interface only.
     DbSet<Role> IAppDbContext.Roles => Set<Role>();
@@ -400,10 +411,19 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
             e.HasIndex(x => new { x.WorkspaceId, x.Number }).IsUnique();
             e.HasIndex(x => new { x.WorkspaceId, x.Status });
             e.HasIndex(x => x.DirectiveId);
+            e.HasIndex(x => x.OptimizationRunId);
+            e.Property(x => x.Source).HasConversion<string>().HasMaxLength(16).HasDefaultValue(ProposalSource.Directive).HasSentinel((ProposalSource)(-1));
             e.HasOne<Workspace>().WithMany().HasForeignKey(x => x.WorkspaceId).OnDelete(DeleteBehavior.Cascade);
-            e.HasOne<Directive>().WithMany().HasForeignKey(x => x.DirectiveId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Directive>().WithMany().HasForeignKey(x => x.DirectiveId).IsRequired(false).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<OptimizationRun>().WithMany().HasForeignKey(x => x.OptimizationRunId).IsRequired(false).OnDelete(DeleteBehavior.Restrict);
+            e.Ignore(x => x.SourceId);
             e.HasMany(x => x.Decisions).WithOne().HasForeignKey(d => d.ProposalId).OnDelete(DeleteBehavior.Cascade);
-            e.ToTable(t => t.HasCheckConstraint("ck_proposals_cost", "total_cost >= 0"));
+            e.ToTable(t =>
+            {
+                t.HasCheckConstraint("ck_proposals_cost", "total_cost >= 0");
+                // Exactly one source: a directive or an optimisation run.
+                t.HasCheckConstraint("ck_proposals_source", "(directive_id IS NOT NULL AND optimization_run_id IS NULL) OR (directive_id IS NULL AND optimization_run_id IS NOT NULL)");
+            });
         });
         b.Entity<ProposalDecision>(e =>
         {
@@ -482,7 +502,213 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
             e.ToTable(t => t.HasCheckConstraint("ck_supplier_orders_units", "units > 0"));
         });
 
+        ConfigureIntelligence(b);
         ApplyTenantFilters(b);
+    }
+
+    private static void ConfigureIntelligence(ModelBuilder b)
+    {
+        b.Entity<ModelVersion>(e =>
+        {
+            e.ToTable("model_versions", "governance");
+            e.Property(x => x.Key).HasMaxLength(64).IsRequired();
+            e.Property(x => x.Version).HasMaxLength(32).IsRequired();
+            e.Property(x => x.Kind).HasMaxLength(32).IsRequired();
+            e.Property(x => x.Label).HasMaxLength(120).IsRequired();
+            e.Property(x => x.Description).HasMaxLength(1000).IsRequired();
+            e.HasIndex(x => new { x.Key, x.Version }).IsUnique();
+        });
+        b.Entity<ForecastRun>(e =>
+        {
+            e.ToTable("forecast_runs", "intelligence");
+            e.Property(x => x.Number).HasMaxLength(16).IsRequired();
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.IntervalLevel).HasPrecision(4, 3);
+            e.Property(x => x.Category).HasMaxLength(32);
+            e.Property(x => x.ForcedModel).HasMaxLength(32);
+            e.Property(x => x.RequestedByName).HasMaxLength(120).IsRequired();
+            e.Property(x => x.InputFingerprint).HasMaxLength(64);
+            e.Property(x => x.ModelVersion).HasMaxLength(32);
+            e.Property(x => x.ServiceVersion).HasMaxLength(32);
+            e.Property(x => x.BacktestNote).HasMaxLength(300);
+            e.Property(x => x.Error).HasMaxLength(1000);
+            e.Property(x => x.ModelNotesJson).HasColumnType("jsonb").IsRequired();
+            e.Property(x => x.SkippedJson).HasColumnType("jsonb").IsRequired();
+            e.HasIndex(x => new { x.WorkspaceId, x.Number }).IsUnique();
+            e.HasIndex(x => new { x.WorkspaceId, x.CreatedAt });
+            e.HasIndex(x => x.Status).HasFilter("status in ('Queued','Running')");
+            e.HasOne<Workspace>().WithMany().HasForeignKey(x => x.WorkspaceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Warehouse>().WithMany().HasForeignKey(x => x.WarehouseId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<Product>().WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.SetNull);
+            e.HasMany(x => x.Series).WithOne().HasForeignKey(s => s.RunId).OnDelete(DeleteBehavior.Cascade);
+            e.ToTable(t =>
+            {
+                t.HasCheckConstraint("ck_forecast_runs_horizon", "horizon_days in (7, 14, 30, 90)");
+                t.HasCheckConstraint("ck_forecast_runs_level", "interval_level between 0.5 and 0.99");
+            });
+        });
+        b.Entity<OptimizationRun>(e =>
+        {
+            e.ToTable("optimization_runs", "intelligence");
+            e.Property(x => x.Number).HasMaxLength(16).IsRequired();
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.Budget).HasPrecision(16, 2);
+            e.Property(x => x.ParametersJson).HasColumnType("jsonb").IsRequired();
+            e.Property(x => x.RequestedByName).HasMaxLength(120).IsRequired();
+            e.Property(x => x.InputJson).HasColumnType("jsonb");
+            e.Property(x => x.InputFingerprint).HasMaxLength(64);
+            e.Property(x => x.InputSummary).HasMaxLength(1000);
+            e.Property(x => x.SolverStatus).HasMaxLength(24);
+            e.Property(x => x.Gap).HasPrecision(12, 6);
+            e.Property(x => x.Objective).HasPrecision(18, 2);
+            e.Property(x => x.BestBound).HasPrecision(18, 2);
+            e.Property(x => x.TotalCost).HasPrecision(18, 2);
+            e.Property(x => x.BaselineCost).HasPrecision(18, 2);
+            e.Property(x => x.ExpectedSavings).HasPrecision(18, 2);
+            e.Property(x => x.SolverSeconds).HasPrecision(10, 3);
+            e.Property(x => x.Explanation).HasMaxLength(2000);
+            e.Property(x => x.ServiceVersion).HasMaxLength(32);
+            e.Property(x => x.ResultJson).HasColumnType("jsonb");
+            e.Property(x => x.PlansJson).HasColumnType("jsonb");
+            e.Property(x => x.Error).HasMaxLength(1000);
+            e.Ignore(x => x.Feasible);
+            e.HasIndex(x => new { x.WorkspaceId, x.Number }).IsUnique();
+            e.HasIndex(x => new { x.WorkspaceId, x.CreatedAt });
+            e.HasOne<Workspace>().WithMany().HasForeignKey(x => x.WorkspaceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<ForecastRun>().WithMany().HasForeignKey(x => x.ForecastRunId).OnDelete(DeleteBehavior.Restrict);
+            e.ToTable(t =>
+            {
+                t.HasCheckConstraint("ck_optimization_runs_horizon", "horizon_days between 1 and 90");
+                t.HasCheckConstraint("ck_optimization_runs_limit", "time_limit_seconds between 1 and 60");
+                // "Optimal" is only ever what the solver proved.
+                t.HasCheckConstraint("ck_optimization_runs_proof", "NOT proven_optimal OR solver_status = 'OPTIMAL'");
+            });
+        });
+        b.Entity<RiskSimulation>(e =>
+        {
+            e.ToTable("risk_simulations", "intelligence");
+            e.Property(x => x.Number).HasMaxLength(16).IsRequired();
+            e.Property(x => x.DemandShockPercent).HasPrecision(6, 2);
+            e.Property(x => x.OptionKey).HasMaxLength(32);
+            e.Property(x => x.PlanLabel).HasMaxLength(200);
+            e.Property(x => x.RequestedByName).HasMaxLength(120).IsRequired();
+            e.Property(x => x.InputFingerprint).HasMaxLength(64);
+            e.Property(x => x.ExpectedLostUnits).HasPrecision(16, 1);
+            e.Property(x => x.ExpectedLostUnitsWithPlan).HasPrecision(16, 1);
+            e.Property(x => x.ExpectedLostMargin).HasPrecision(18, 2);
+            e.Property(x => x.ExpectedLostMarginWithPlan).HasPrecision(18, 2);
+            e.Property(x => x.MethodJson).HasColumnType("jsonb").IsRequired();
+            e.Property(x => x.ResultJson).HasColumnType("jsonb").IsRequired();
+            e.HasIndex(x => new { x.WorkspaceId, x.Number }).IsUnique();
+            e.HasIndex(x => new { x.WorkspaceId, x.CreatedAt });
+            e.HasOne<Workspace>().WithMany().HasForeignKey(x => x.WorkspaceId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<ForecastRun>().WithMany().HasForeignKey(x => x.ForecastRunId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Warehouse>().WithMany().HasForeignKey(x => x.WarehouseId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<Proposal>().WithMany().HasForeignKey(x => x.ProposalId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<OptimizationRun>().WithMany().HasForeignKey(x => x.OptimizationRunId).OnDelete(DeleteBehavior.SetNull);
+            e.ToTable(t =>
+            {
+                t.HasCheckConstraint("ck_risk_simulations_trials", "trials between 100 and 5000");
+                t.HasCheckConstraint("ck_risk_simulations_horizon", "horizon_days between 1 and 90");
+                t.HasCheckConstraint("ck_risk_simulations_one_plan", "proposal_id IS NULL OR optimization_run_id IS NULL");
+            });
+        });
+        // Knowledge base. Chunk embeddings are real[] so the schema works with or without pgvector; the full-text column
+        // (search_vector, a generated tsvector with a GIN index) is created by the migration and used only by raw SQL.
+        b.Entity<KnowledgeDocument>(e =>
+        {
+            e.ToTable("documents", "knowledge");
+            e.Property(x => x.Number).HasMaxLength(16).IsRequired();
+            e.Property(x => x.Title).HasMaxLength(200).IsRequired();
+            e.Property(x => x.FileName).HasMaxLength(255).IsRequired();
+            e.Property(x => x.Kind).HasMaxLength(16).IsRequired();
+            e.Property(x => x.Sha256).HasMaxLength(64).IsRequired();
+            e.Property(x => x.EmbeddingModel).HasMaxLength(120).IsRequired();
+            e.Property(x => x.UploadedByName).HasMaxLength(120).IsRequired();
+            e.HasIndex(x => new { x.WorkspaceId, x.Number }).IsUnique();
+            e.HasIndex(x => new { x.WorkspaceId, x.Sha256 }).IsUnique();
+            e.HasOne<Workspace>().WithMany().HasForeignKey(x => x.WorkspaceId).OnDelete(DeleteBehavior.Cascade);
+            e.ToTable(t => t.HasCheckConstraint("ck_documents_size", "size_bytes > 0 AND size_bytes <= 10485760"));
+        });
+        b.Entity<KnowledgeChunk>(e =>
+        {
+            e.ToTable("chunks", "knowledge");
+            e.Property(x => x.Text).IsRequired();
+            e.Property(x => x.Embedding).HasColumnType("real[]").IsRequired();
+            e.Property(x => x.InjectionSignal).HasMaxLength(80);
+            e.HasIndex(x => new { x.DocumentId, x.Index }).IsUnique();
+            e.HasIndex(x => x.WorkspaceId);
+            e.HasOne<KnowledgeDocument>().WithMany().HasForeignKey(x => x.DocumentId).OnDelete(DeleteBehavior.Cascade);
+            e.ToTable(t => t.HasCheckConstraint("ck_chunks_dimensions", $"cardinality(embedding) = {KnowledgeChunk.EmbeddingDimensions}"));
+        });
+        b.Entity<KnowledgeQuery>(e =>
+        {
+            e.ToTable("queries", "knowledge");
+            e.Property(x => x.UserName).HasMaxLength(120).IsRequired();
+            e.Property(x => x.RoleKey).HasMaxLength(40);
+            e.Property(x => x.Question).HasMaxLength(1000).IsRequired();
+            e.Property(x => x.Mode).HasMaxLength(16).IsRequired();
+            e.Property(x => x.Model).HasMaxLength(120);
+            e.Property(x => x.RetrievalJson).HasColumnType("jsonb").IsRequired();
+            e.Property(x => x.CitationsJson).HasColumnType("jsonb").IsRequired();
+            e.HasIndex(x => new { x.WorkspaceId, x.UserId, x.CreatedAt });
+            e.HasOne<Workspace>().WithMany().HasForeignKey(x => x.WorkspaceId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<ForecastSeries>(e =>
+        {
+            e.ToTable("forecast_series", "intelligence");
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.ModelKey).HasMaxLength(32).IsRequired();
+            e.Property(x => x.ModelLabel).HasMaxLength(120).IsRequired();
+            e.Property(x => x.SelectionReason).HasMaxLength(300).IsRequired();
+            e.Property(x => x.IntervalNote).HasMaxLength(300);
+            e.Property(x => x.ReplenishmentBasis).HasMaxLength(600).IsRequired();
+            e.Property(x => x.UnusualDaysJson).HasColumnType("jsonb").IsRequired();
+            e.Property(x => x.HistoryUnits).HasPrecision(18, 4);
+            e.Property(x => x.WeeklyAcf).HasPrecision(8, 4);
+            e.Property(x => x.ForecastUnits).HasPrecision(18, 4);
+            e.Property(x => x.ForecastUpperUnits).HasPrecision(18, 4);
+            e.HasIndex(x => new { x.RunId, x.WarehouseId, x.ProductId }).IsUnique();
+            e.HasIndex(x => new { x.WorkspaceId, x.WarehouseId, x.ProductId });
+            e.HasOne<Warehouse>().WithMany().HasForeignKey(x => x.WarehouseId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Product>().WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(x => x.Evaluations).WithOne().HasForeignKey(x => x.SeriesId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(x => x.Points).WithOne().HasForeignKey(x => x.SeriesId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(x => x.Attributions).WithOne().HasForeignKey(x => x.SeriesId).OnDelete(DeleteBehavior.Cascade);
+            e.ToTable(t => t.HasCheckConstraint("ck_forecast_series_order", "recommended_order_units >= 0"));
+        });
+        b.Entity<ForecastEvaluation>(e =>
+        {
+            e.ToTable("forecast_evaluations", "intelligence");
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.ModelKey).HasMaxLength(32).IsRequired();
+            foreach (var p in new[] { nameof(ForecastEvaluation.Mae), nameof(ForecastEvaluation.Rmse), nameof(ForecastEvaluation.Wape),
+                         nameof(ForecastEvaluation.Mase), nameof(ForecastEvaluation.Bias), nameof(ForecastEvaluation.SumAbsError), nameof(ForecastEvaluation.SumAbsActual) })
+                e.Property(p).HasPrecision(18, 6);
+            e.HasIndex(x => new { x.SeriesId, x.ModelKey }).IsUnique();
+        });
+        b.Entity<ForecastPoint>(e =>
+        {
+            e.ToTable("forecast_points", "intelligence");
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Kind).HasConversion<string>().HasMaxLength(16);
+            foreach (var p in new[] { nameof(ForecastPoint.Predicted), nameof(ForecastPoint.Lower), nameof(ForecastPoint.Upper), nameof(ForecastPoint.Actual) })
+                e.Property(p).HasPrecision(18, 4);
+            e.HasIndex(x => new { x.SeriesId, x.Kind, x.Day }).IsUnique();
+            e.ToTable(t => t.HasCheckConstraint("ck_forecast_points_nonnegative", "predicted >= 0 and (lower is null or lower >= 0)"));
+        });
+        b.Entity<FeatureAttribution>(e =>
+        {
+            e.ToTable("feature_attributions", "intelligence");
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.Feature).HasMaxLength(32).IsRequired();
+            e.Property(x => x.Method).HasMaxLength(64).IsRequired();
+            foreach (var p in new[] { nameof(FeatureAttribution.MeanAbsContribution), nameof(FeatureAttribution.MeanContribution),
+                         nameof(FeatureAttribution.MeanValue), nameof(FeatureAttribution.BaseValue) })
+                e.Property(p).HasPrecision(18, 6);
+            e.HasIndex(x => new { x.SeriesId, x.Feature }).IsUnique();
+        });
     }
 
     /// <summary>Every IWorkspaceScoped entity is filtered to the caller's workspace — the core tenant-isolation guarantee.</summary>

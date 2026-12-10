@@ -495,6 +495,882 @@ namespace Metaspatial.Infrastructure.Persistence.Migrations
                     b.ToTable("directives", "directives");
                 });
 
+            modelBuilder.Entity("Metaspatial.Domain.Governance.ModelVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("description");
+
+                    b.Property<DateTimeOffset>("FirstUsedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("first_used_at");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("key");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("label");
+
+                    b.Property<DateTimeOffset>("LastUsedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_used_at");
+
+                    b.Property<string>("Version")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_model_versions");
+
+                    b.HasIndex("Key", "Version")
+                        .IsUnique()
+                        .HasDatabaseName("ix_model_versions_key_version");
+
+                    b.ToTable("model_versions", "governance");
+                });
+
+            modelBuilder.Entity("Metaspatial.Domain.Intelligence.FeatureAttribution", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("BaseValue")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)")
+                        .HasColumnName("base_value");
+
+                    b.Property<string>("Feature")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("feature");
+
+                    b.Property<decimal>("MeanAbsContribution")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)")
+                        .HasColumnName("mean_abs_contribution");
+
+                    b.Property<decimal>("MeanContribution")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)")
+                        .HasColumnName("mean_contribution");
+
+                    b.Property<decimal?>("MeanValue")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)")
+                        .HasColumnName("mean_value");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("method");
+
+                    b.Property<Guid>("SeriesId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("series_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_feature_attributions");
+
+                    b.HasIndex("SeriesId", "Feature")
+                        .IsUnique()
+                        .HasDatabaseName("ix_feature_attributions_series_id_feature");
+
+                    b.ToTable("feature_attributions", "intelligence");
+                });
+
+            modelBuilder.Entity("Metaspatial.Domain.Intelligence.ForecastEvaluation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Bias")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)")
+                        .HasColumnName("bias");
+
+                    b.Property<int>("Folds")
+                        .HasColumnType("integer")
+                        .HasColumnName("folds");
+
+                    b.Property<decimal>("Mae")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)")
+                        .HasColumnName("mae");
+
+                    b.Property<decimal?>("Mase")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)")
+                        .HasColumnName("mase");
+
+                    b.Property<string>("ModelKey")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("model_key");
+
+                    b.Property<int>("Points")
+                        .HasColumnType("integer")
+                        .HasColumnName("points");
+
+                    b.Property<decimal>("Rmse")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)")
+                        .HasColumnName("rmse");
+
+                    b.Property<bool>("Selected")
+                        .HasColumnType("boolean")
+                        .HasColumnName("selected");
+
+                    b.Property<Guid>("SeriesId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("series_id");
+
+                    b.Property<decimal>("SumAbsActual")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)")
+                        .HasColumnName("sum_abs_actual");
+
+                    b.Property<decimal>("SumAbsError")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)")
+                        .HasColumnName("sum_abs_error");
+
+                    b.Property<decimal?>("Wape")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)")
+                        .HasColumnName("wape");
+
+                    b.HasKey("Id")
+                        .HasName("pk_forecast_evaluations");
+
+                    b.HasIndex("SeriesId", "ModelKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_forecast_evaluations_series_id_model_key");
+
+                    b.ToTable("forecast_evaluations", "intelligence");
+                });
+
+            modelBuilder.Entity("Metaspatial.Domain.Intelligence.ForecastPoint", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal?>("Actual")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("actual");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date")
+                        .HasColumnName("day");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("kind");
+
+                    b.Property<decimal?>("Lower")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("lower");
+
+                    b.Property<decimal>("Predicted")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("predicted");
+
+                    b.Property<Guid>("SeriesId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("series_id");
+
+                    b.Property<decimal?>("Upper")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("upper");
+
+                    b.HasKey("Id")
+                        .HasName("pk_forecast_points");
+
+                    b.HasIndex("SeriesId", "Kind", "Day")
+                        .IsUnique()
+                        .HasDatabaseName("ix_forecast_points_series_id_kind_day");
+
+                    b.ToTable("forecast_points", "intelligence", t =>
+                        {
+                            t.HasCheckConstraint("ck_forecast_points_nonnegative", "predicted >= 0 and (lower is null or lower >= 0)");
+                        });
+                });
+
+            modelBuilder.Entity("Metaspatial.Domain.Intelligence.ForecastRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int?>("BacktestFolds")
+                        .HasColumnType("integer")
+                        .HasColumnName("backtest_folds");
+
+                    b.Property<string>("BacktestNote")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("backtest_note");
+
+                    b.Property<int?>("BacktestTestDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("backtest_test_days");
+
+                    b.Property<string>("Category")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("category");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int?>("ElapsedMs")
+                        .HasColumnType("integer")
+                        .HasColumnName("elapsed_ms");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("error");
+
+                    b.Property<DateOnly?>("FirstForecastDay")
+                        .HasColumnType("date")
+                        .HasColumnName("first_forecast_day");
+
+                    b.Property<string>("ForcedModel")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("forced_model");
+
+                    b.Property<DateOnly?>("HistoryFrom")
+                        .HasColumnType("date")
+                        .HasColumnName("history_from");
+
+                    b.Property<DateOnly?>("HistoryTo")
+                        .HasColumnType("date")
+                        .HasColumnName("history_to");
+
+                    b.Property<int>("HorizonDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("horizon_days");
+
+                    b.Property<string>("InputFingerprint")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("input_fingerprint");
+
+                    b.Property<decimal>("IntervalLevel")
+                        .HasPrecision(4, 3)
+                        .HasColumnType("numeric(4,3)")
+                        .HasColumnName("interval_level");
+
+                    b.Property<string>("ModelNotesJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("model_notes_json");
+
+                    b.Property<string>("ModelVersion")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("model_version");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("number");
+
+                    b.Property<int>("PositionsForecast")
+                        .HasColumnType("integer")
+                        .HasColumnName("positions_forecast");
+
+                    b.Property<int>("PositionsInScope")
+                        .HasColumnType("integer")
+                        .HasColumnName("positions_in_scope");
+
+                    b.Property<int>("PositionsSkipped")
+                        .HasColumnType("integer")
+                        .HasColumnName("positions_skipped");
+
+                    b.Property<Guid?>("ProductId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_id");
+
+                    b.Property<string>("RequestedByName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("requested_by_name");
+
+                    b.Property<Guid>("RequestedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by_user_id");
+
+                    b.Property<string>("ServiceVersion")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("service_version");
+
+                    b.Property<string>("SkippedJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("skipped_json");
+
+                    b.Property<DateTimeOffset?>("StartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("started_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid?>("WarehouseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_id");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_forecast_runs");
+
+                    b.HasIndex("ProductId")
+                        .HasDatabaseName("ix_forecast_runs_product_id");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("ix_forecast_runs_status")
+                        .HasFilter("status in ('Queued','Running')");
+
+                    b.HasIndex("WarehouseId")
+                        .HasDatabaseName("ix_forecast_runs_warehouse_id");
+
+                    b.HasIndex("WorkspaceId", "CreatedAt")
+                        .HasDatabaseName("ix_forecast_runs_workspace_id_created_at");
+
+                    b.HasIndex("WorkspaceId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_forecast_runs_workspace_id_number");
+
+                    b.ToTable("forecast_runs", "intelligence", t =>
+                        {
+                            t.HasCheckConstraint("ck_forecast_runs_horizon", "horizon_days in (7, 14, 30, 90)");
+
+                            t.HasCheckConstraint("ck_forecast_runs_level", "interval_level between 0.5 and 0.99");
+                        });
+                });
+
+            modelBuilder.Entity("Metaspatial.Domain.Intelligence.ForecastSeries", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Available")
+                        .HasColumnType("integer")
+                        .HasColumnName("available");
+
+                    b.Property<decimal>("ForecastUnits")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("forecast_units");
+
+                    b.Property<decimal?>("ForecastUpperUnits")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("forecast_upper_units");
+
+                    b.Property<int>("HistoryDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("history_days");
+
+                    b.Property<decimal>("HistoryUnits")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("history_units");
+
+                    b.Property<int>("Inbound")
+                        .HasColumnType("integer")
+                        .HasColumnName("inbound");
+
+                    b.Property<string>("IntervalNote")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("interval_note");
+
+                    b.Property<int>("LeadTimeDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("lead_time_days");
+
+                    b.Property<string>("ModelKey")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("model_key");
+
+                    b.Property<string>("ModelLabel")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("model_label");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_id");
+
+                    b.Property<int>("RecommendedOrderUnits")
+                        .HasColumnType("integer")
+                        .HasColumnName("recommended_order_units");
+
+                    b.Property<string>("ReplenishmentBasis")
+                        .IsRequired()
+                        .HasMaxLength(600)
+                        .HasColumnType("character varying(600)")
+                        .HasColumnName("replenishment_basis");
+
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("run_id");
+
+                    b.Property<int>("SafetyStock")
+                        .HasColumnType("integer")
+                        .HasColumnName("safety_stock");
+
+                    b.Property<string>("SelectionReason")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("selection_reason");
+
+                    b.Property<int?>("StockoutDay")
+                        .HasColumnType("integer")
+                        .HasColumnName("stockout_day");
+
+                    b.Property<int?>("StockoutDayHigh")
+                        .HasColumnType("integer")
+                        .HasColumnName("stockout_day_high");
+
+                    b.Property<string>("UnusualDaysJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("unusual_days_json");
+
+                    b.Property<Guid>("WarehouseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_id");
+
+                    b.Property<decimal?>("WeeklyAcf")
+                        .HasPrecision(8, 4)
+                        .HasColumnType("numeric(8,4)")
+                        .HasColumnName("weekly_acf");
+
+                    b.Property<bool>("WeeklyPattern")
+                        .HasColumnType("boolean")
+                        .HasColumnName("weekly_pattern");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_forecast_series");
+
+                    b.HasIndex("ProductId")
+                        .HasDatabaseName("ix_forecast_series_product_id");
+
+                    b.HasIndex("WarehouseId")
+                        .HasDatabaseName("ix_forecast_series_warehouse_id");
+
+                    b.HasIndex("RunId", "WarehouseId", "ProductId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_forecast_series_run_id_warehouse_id_product_id");
+
+                    b.HasIndex("WorkspaceId", "WarehouseId", "ProductId")
+                        .HasDatabaseName("ix_forecast_series_workspace_id_warehouse_id_product_id");
+
+                    b.ToTable("forecast_series", "intelligence", t =>
+                        {
+                            t.HasCheckConstraint("ck_forecast_series_order", "recommended_order_units >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Metaspatial.Domain.Intelligence.OptimizationRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal?>("BaselineCost")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("baseline_cost");
+
+                    b.Property<decimal?>("BestBound")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("best_bound");
+
+                    b.Property<decimal?>("Budget")
+                        .HasPrecision(16, 2)
+                        .HasColumnType("numeric(16,2)")
+                        .HasColumnName("budget");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("error");
+
+                    b.Property<decimal?>("ExpectedSavings")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("expected_savings");
+
+                    b.Property<string>("Explanation")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("explanation");
+
+                    b.Property<Guid?>("ForecastRunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("forecast_run_id");
+
+                    b.Property<decimal?>("Gap")
+                        .HasPrecision(12, 6)
+                        .HasColumnType("numeric(12,6)")
+                        .HasColumnName("gap");
+
+                    b.Property<int>("HorizonDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("horizon_days");
+
+                    b.Property<string>("InputFingerprint")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("input_fingerprint");
+
+                    b.Property<string>("InputJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("input_json");
+
+                    b.Property<string>("InputSummary")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("input_summary");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("number");
+
+                    b.Property<decimal?>("Objective")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("objective");
+
+                    b.Property<string>("ParametersJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("parameters_json");
+
+                    b.Property<string>("PlansJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("plans_json");
+
+                    b.Property<bool>("ProvenOptimal")
+                        .HasColumnType("boolean")
+                        .HasColumnName("proven_optimal");
+
+                    b.Property<string>("RequestedByName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("requested_by_name");
+
+                    b.Property<Guid>("RequestedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by_user_id");
+
+                    b.Property<bool>("RequireFullCoverage")
+                        .HasColumnType("boolean")
+                        .HasColumnName("require_full_coverage");
+
+                    b.Property<string>("ResultJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("result_json");
+
+                    b.Property<string>("ServiceVersion")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("service_version");
+
+                    b.Property<decimal?>("SolverSeconds")
+                        .HasPrecision(10, 3)
+                        .HasColumnType("numeric(10,3)")
+                        .HasColumnName("solver_seconds");
+
+                    b.Property<string>("SolverStatus")
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("solver_status");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<int>("TimeLimitSeconds")
+                        .HasColumnType("integer")
+                        .HasColumnName("time_limit_seconds");
+
+                    b.Property<decimal?>("TotalCost")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("total_cost");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_optimization_runs");
+
+                    b.HasIndex("ForecastRunId")
+                        .HasDatabaseName("ix_optimization_runs_forecast_run_id");
+
+                    b.HasIndex("WorkspaceId", "CreatedAt")
+                        .HasDatabaseName("ix_optimization_runs_workspace_id_created_at");
+
+                    b.HasIndex("WorkspaceId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_optimization_runs_workspace_id_number");
+
+                    b.ToTable("optimization_runs", "intelligence", t =>
+                        {
+                            t.HasCheckConstraint("ck_optimization_runs_horizon", "horizon_days between 1 and 90");
+
+                            t.HasCheckConstraint("ck_optimization_runs_limit", "time_limit_seconds between 1 and 60");
+
+                            t.HasCheckConstraint("ck_optimization_runs_proof", "NOT proven_optimal OR solver_status = 'OPTIMAL'");
+                        });
+                });
+
+            modelBuilder.Entity("Metaspatial.Domain.Intelligence.RiskSimulation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("AtRisk")
+                        .HasColumnType("integer")
+                        .HasColumnName("at_risk");
+
+                    b.Property<int?>("AtRiskWithPlan")
+                        .HasColumnType("integer")
+                        .HasColumnName("at_risk_with_plan");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<decimal>("DemandShockPercent")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)")
+                        .HasColumnName("demand_shock_percent");
+
+                    b.Property<int>("ElapsedMs")
+                        .HasColumnType("integer")
+                        .HasColumnName("elapsed_ms");
+
+                    b.Property<decimal>("ExpectedLostMargin")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("expected_lost_margin");
+
+                    b.Property<decimal?>("ExpectedLostMarginWithPlan")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("expected_lost_margin_with_plan");
+
+                    b.Property<decimal>("ExpectedLostUnits")
+                        .HasPrecision(16, 1)
+                        .HasColumnType("numeric(16,1)")
+                        .HasColumnName("expected_lost_units");
+
+                    b.Property<decimal?>("ExpectedLostUnitsWithPlan")
+                        .HasPrecision(16, 1)
+                        .HasColumnType("numeric(16,1)")
+                        .HasColumnName("expected_lost_units_with_plan");
+
+                    b.Property<Guid?>("ForecastRunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("forecast_run_id");
+
+                    b.Property<int>("HorizonDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("horizon_days");
+
+                    b.Property<string>("InputFingerprint")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("input_fingerprint");
+
+                    b.Property<string>("MethodJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("method_json");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("number");
+
+                    b.Property<Guid?>("OptimizationRunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("optimization_run_id");
+
+                    b.Property<string>("OptionKey")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("option_key");
+
+                    b.Property<string>("PlanLabel")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("plan_label");
+
+                    b.Property<int>("Positions")
+                        .HasColumnType("integer")
+                        .HasColumnName("positions");
+
+                    b.Property<Guid?>("ProposalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("proposal_id");
+
+                    b.Property<string>("RequestedByName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("requested_by_name");
+
+                    b.Property<Guid>("RequestedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by_user_id");
+
+                    b.Property<string>("ResultJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("result_json");
+
+                    b.Property<int>("Seed")
+                        .HasColumnType("integer")
+                        .HasColumnName("seed");
+
+                    b.Property<int>("SupplierDelayDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("supplier_delay_days");
+
+                    b.Property<int>("Trials")
+                        .HasColumnType("integer")
+                        .HasColumnName("trials");
+
+                    b.Property<Guid?>("WarehouseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_id");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_risk_simulations");
+
+                    b.HasIndex("ForecastRunId")
+                        .HasDatabaseName("ix_risk_simulations_forecast_run_id");
+
+                    b.HasIndex("OptimizationRunId")
+                        .HasDatabaseName("ix_risk_simulations_optimization_run_id");
+
+                    b.HasIndex("ProposalId")
+                        .HasDatabaseName("ix_risk_simulations_proposal_id");
+
+                    b.HasIndex("WarehouseId")
+                        .HasDatabaseName("ix_risk_simulations_warehouse_id");
+
+                    b.HasIndex("WorkspaceId", "CreatedAt")
+                        .HasDatabaseName("ix_risk_simulations_workspace_id_created_at");
+
+                    b.HasIndex("WorkspaceId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_risk_simulations_workspace_id_number");
+
+                    b.ToTable("risk_simulations", "intelligence", t =>
+                        {
+                            t.HasCheckConstraint("ck_risk_simulations_horizon", "horizon_days between 1 and 90");
+
+                            t.HasCheckConstraint("ck_risk_simulations_one_plan", "proposal_id IS NULL OR optimization_run_id IS NULL");
+
+                            t.HasCheckConstraint("ck_risk_simulations_trials", "trials between 100 and 5000");
+                        });
+                });
+
             modelBuilder.Entity("Metaspatial.Domain.Inventory.Category", b =>
                 {
                     b.Property<Guid>("Id")
@@ -751,6 +1627,254 @@ namespace Metaspatial.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_movements_quantity", "quantity >= 0 AND balance_after >= 0");
                         });
+                });
+
+            modelBuilder.Entity("Metaspatial.Domain.Knowledge.KnowledgeChunk", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_id");
+
+                    b.PrimitiveCollection<float[]>("Embedding")
+                        .IsRequired()
+                        .HasColumnType("real[]")
+                        .HasColumnName("embedding");
+
+                    b.Property<int>("End")
+                        .HasColumnType("integer")
+                        .HasColumnName("end");
+
+                    b.Property<int>("Index")
+                        .HasColumnType("integer")
+                        .HasColumnName("index");
+
+                    b.Property<string>("InjectionSignal")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("injection_signal");
+
+                    b.Property<int?>("Page")
+                        .HasColumnType("integer")
+                        .HasColumnName("page");
+
+                    b.Property<int>("Start")
+                        .HasColumnType("integer")
+                        .HasColumnName("start");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("text");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_chunks");
+
+                    b.HasIndex("WorkspaceId")
+                        .HasDatabaseName("ix_chunks_workspace_id");
+
+                    b.HasIndex("DocumentId", "Index")
+                        .IsUnique()
+                        .HasDatabaseName("ix_chunks_document_id_index");
+
+                    b.ToTable("chunks", "knowledge", t =>
+                        {
+                            t.HasCheckConstraint("ck_chunks_dimensions", "cardinality(embedding) = 384");
+                        });
+                });
+
+            modelBuilder.Entity("Metaspatial.Domain.Knowledge.KnowledgeDocument", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.PrimitiveCollection<string[]>("AllowedRoleKeys")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("allowed_role_keys");
+
+                    b.Property<int>("Characters")
+                        .HasColumnType("integer")
+                        .HasColumnName("characters");
+
+                    b.Property<int>("ChunkCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("chunk_count");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("Dimensions")
+                        .HasColumnType("integer")
+                        .HasColumnName("dimensions");
+
+                    b.Property<string>("EmbeddingModel")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("embedding_model");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("file_name");
+
+                    b.Property<int>("FlaggedChunks")
+                        .HasColumnType("integer")
+                        .HasColumnName("flagged_chunks");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("number");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("sha256");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size_bytes");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<string>("UploadedByName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("uploaded_by_name");
+
+                    b.Property<Guid>("UploadedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("uploaded_by_user_id");
+
+                    b.PrimitiveCollection<string[]>("Warnings")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("warnings");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_documents");
+
+                    b.HasIndex("WorkspaceId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ix_documents_workspace_id_number");
+
+                    b.HasIndex("WorkspaceId", "Sha256")
+                        .IsUnique()
+                        .HasDatabaseName("ix_documents_workspace_id_sha256");
+
+                    b.ToTable("documents", "knowledge", t =>
+                        {
+                            t.HasCheckConstraint("ck_documents_size", "size_bytes > 0 AND size_bytes <= 10485760");
+                        });
+                });
+
+            modelBuilder.Entity("Metaspatial.Domain.Knowledge.KnowledgeQuery", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Answer")
+                        .HasColumnType("text")
+                        .HasColumnName("answer");
+
+                    b.Property<bool>("Answered")
+                        .HasColumnType("boolean")
+                        .HasColumnName("answered");
+
+                    b.Property<string>("CitationsJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("citations_json");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("ElapsedMs")
+                        .HasColumnType("integer")
+                        .HasColumnName("elapsed_ms");
+
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("mode");
+
+                    b.Property<string>("Model")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("model");
+
+                    b.Property<string>("Question")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("question");
+
+                    b.Property<string>("RetrievalJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("retrieval_json");
+
+                    b.Property<string>("RoleKey")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("role_key");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<string>("UserName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("user_name");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_queries");
+
+                    b.HasIndex("WorkspaceId", "UserId", "CreatedAt")
+                        .HasDatabaseName("ix_queries_workspace_id_user_id_created_at");
+
+                    b.ToTable("queries", "knowledge");
                 });
 
             modelBuilder.Entity("Metaspatial.Domain.Logistics.Shipment", b =>
@@ -1476,7 +2600,7 @@ namespace Metaspatial.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(1000)")
                         .HasColumnName("description");
 
-                    b.Property<Guid>("DirectiveId")
+                    b.Property<Guid?>("DirectiveId")
                         .HasColumnType("uuid")
                         .HasColumnName("directive_id");
 
@@ -1509,6 +2633,10 @@ namespace Metaspatial.Infrastructure.Persistence.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)")
                         .HasColumnName("number");
+
+                    b.Property<Guid?>("OptimizationRunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("optimization_run_id");
 
                     b.Property<string>("OptionJson")
                         .IsRequired()
@@ -1550,6 +2678,14 @@ namespace Metaspatial.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("proposed_by_user_id");
 
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("Directive")
+                        .HasColumnName("source");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -1583,6 +2719,9 @@ namespace Metaspatial.Infrastructure.Persistence.Migrations
                     b.HasIndex("DirectiveId")
                         .HasDatabaseName("ix_proposals_directive_id");
 
+                    b.HasIndex("OptimizationRunId")
+                        .HasDatabaseName("ix_proposals_optimization_run_id");
+
                     b.HasIndex("WorkspaceId", "Number")
                         .IsUnique()
                         .HasDatabaseName("ix_proposals_workspace_id_number");
@@ -1593,6 +2732,8 @@ namespace Metaspatial.Infrastructure.Persistence.Migrations
                     b.ToTable("proposals", "approvals", t =>
                         {
                             t.HasCheckConstraint("ck_proposals_cost", "total_cost >= 0");
+
+                            t.HasCheckConstraint("ck_proposals_source", "(directive_id IS NOT NULL AND optimization_run_id IS NULL) OR (directive_id IS NULL AND optimization_run_id IS NOT NULL)");
                         });
                 });
 
@@ -2473,6 +3614,132 @@ namespace Metaspatial.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_directives_workspaces_workspace_id");
                 });
 
+            modelBuilder.Entity("Metaspatial.Domain.Intelligence.FeatureAttribution", b =>
+                {
+                    b.HasOne("Metaspatial.Domain.Intelligence.ForecastSeries", null)
+                        .WithMany("Attributions")
+                        .HasForeignKey("SeriesId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_feature_attributions_forecast_series_series_id");
+                });
+
+            modelBuilder.Entity("Metaspatial.Domain.Intelligence.ForecastEvaluation", b =>
+                {
+                    b.HasOne("Metaspatial.Domain.Intelligence.ForecastSeries", null)
+                        .WithMany("Evaluations")
+                        .HasForeignKey("SeriesId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_forecast_evaluations_forecast_series_series_id");
+                });
+
+            modelBuilder.Entity("Metaspatial.Domain.Intelligence.ForecastPoint", b =>
+                {
+                    b.HasOne("Metaspatial.Domain.Intelligence.ForecastSeries", null)
+                        .WithMany("Points")
+                        .HasForeignKey("SeriesId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_forecast_points_forecast_series_series_id");
+                });
+
+            modelBuilder.Entity("Metaspatial.Domain.Intelligence.ForecastRun", b =>
+                {
+                    b.HasOne("Metaspatial.Domain.Inventory.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_forecast_runs_products_product_id");
+
+                    b.HasOne("Metaspatial.Domain.Network.Warehouse", null)
+                        .WithMany()
+                        .HasForeignKey("WarehouseId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_forecast_runs_warehouses_warehouse_id");
+
+                    b.HasOne("Metaspatial.Domain.Tenancy.Workspace", null)
+                        .WithMany()
+                        .HasForeignKey("WorkspaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_forecast_runs_workspaces_workspace_id");
+                });
+
+            modelBuilder.Entity("Metaspatial.Domain.Intelligence.ForecastSeries", b =>
+                {
+                    b.HasOne("Metaspatial.Domain.Inventory.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_forecast_series_products_product_id");
+
+                    b.HasOne("Metaspatial.Domain.Intelligence.ForecastRun", null)
+                        .WithMany("Series")
+                        .HasForeignKey("RunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_forecast_series_forecast_runs_run_id");
+
+                    b.HasOne("Metaspatial.Domain.Network.Warehouse", null)
+                        .WithMany()
+                        .HasForeignKey("WarehouseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_forecast_series_warehouses_warehouse_id");
+                });
+
+            modelBuilder.Entity("Metaspatial.Domain.Intelligence.OptimizationRun", b =>
+                {
+                    b.HasOne("Metaspatial.Domain.Intelligence.ForecastRun", null)
+                        .WithMany()
+                        .HasForeignKey("ForecastRunId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_optimization_runs_forecast_runs_forecast_run_id");
+
+                    b.HasOne("Metaspatial.Domain.Tenancy.Workspace", null)
+                        .WithMany()
+                        .HasForeignKey("WorkspaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_optimization_runs_workspaces_workspace_id");
+                });
+
+            modelBuilder.Entity("Metaspatial.Domain.Intelligence.RiskSimulation", b =>
+                {
+                    b.HasOne("Metaspatial.Domain.Intelligence.ForecastRun", null)
+                        .WithMany()
+                        .HasForeignKey("ForecastRunId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_risk_simulations_forecast_runs_forecast_run_id");
+
+                    b.HasOne("Metaspatial.Domain.Intelligence.OptimizationRun", null)
+                        .WithMany()
+                        .HasForeignKey("OptimizationRunId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_risk_simulations_optimization_runs_optimization_run_id");
+
+                    b.HasOne("Metaspatial.Domain.Proposals.Proposal", null)
+                        .WithMany()
+                        .HasForeignKey("ProposalId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_risk_simulations_proposals_proposal_id");
+
+                    b.HasOne("Metaspatial.Domain.Network.Warehouse", null)
+                        .WithMany()
+                        .HasForeignKey("WarehouseId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_risk_simulations_warehouses_warehouse_id");
+
+                    b.HasOne("Metaspatial.Domain.Tenancy.Workspace", null)
+                        .WithMany()
+                        .HasForeignKey("WorkspaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_risk_simulations_workspaces_workspace_id");
+                });
+
             modelBuilder.Entity("Metaspatial.Domain.Inventory.Category", b =>
                 {
                     b.HasOne("Metaspatial.Domain.Tenancy.Workspace", null)
@@ -2534,6 +3801,36 @@ namespace Metaspatial.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_stock_movements_workspaces_workspace_id");
+                });
+
+            modelBuilder.Entity("Metaspatial.Domain.Knowledge.KnowledgeChunk", b =>
+                {
+                    b.HasOne("Metaspatial.Domain.Knowledge.KnowledgeDocument", null)
+                        .WithMany()
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_chunks_documents_document_id");
+                });
+
+            modelBuilder.Entity("Metaspatial.Domain.Knowledge.KnowledgeDocument", b =>
+                {
+                    b.HasOne("Metaspatial.Domain.Tenancy.Workspace", null)
+                        .WithMany()
+                        .HasForeignKey("WorkspaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_documents_workspaces_workspace_id");
+                });
+
+            modelBuilder.Entity("Metaspatial.Domain.Knowledge.KnowledgeQuery", b =>
+                {
+                    b.HasOne("Metaspatial.Domain.Tenancy.Workspace", null)
+                        .WithMany()
+                        .HasForeignKey("WorkspaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_queries_workspaces_workspace_id");
                 });
 
             modelBuilder.Entity("Metaspatial.Domain.Logistics.Shipment", b =>
@@ -2729,8 +4026,13 @@ namespace Metaspatial.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("DirectiveId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
                         .HasConstraintName("fk_proposals_directives_directive_id");
+
+                    b.HasOne("Metaspatial.Domain.Intelligence.OptimizationRun", null)
+                        .WithMany()
+                        .HasForeignKey("OptimizationRunId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_proposals_optimization_runs_optimization_run_id");
 
                     b.HasOne("Metaspatial.Domain.Tenancy.Workspace", null)
                         .WithMany()
@@ -2901,6 +4203,20 @@ namespace Metaspatial.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Metaspatial.Domain.Directives.Directive", b =>
                 {
                     b.Navigation("Tasks");
+                });
+
+            modelBuilder.Entity("Metaspatial.Domain.Intelligence.ForecastRun", b =>
+                {
+                    b.Navigation("Series");
+                });
+
+            modelBuilder.Entity("Metaspatial.Domain.Intelligence.ForecastSeries", b =>
+                {
+                    b.Navigation("Attributions");
+
+                    b.Navigation("Evaluations");
+
+                    b.Navigation("Points");
                 });
 
             modelBuilder.Entity("Metaspatial.Domain.Logistics.Shipment", b =>

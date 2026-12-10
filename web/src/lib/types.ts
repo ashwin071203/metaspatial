@@ -87,7 +87,10 @@ export interface PlannedMove {
   fromWarehouseId: string; fromCode: string; toWarehouseId: string; toCode: string; laneId: string; trucks: number; units: number
   value: number; volumeM3: number; departure: string; eta: string; cost: number; lines: MoveLine[]
 }
-export interface PlannedPurchase { warehouseId: string; warehouseCode: string; productId: string; sku: string; units: number; cost: number; expectedArrival: string }
+export interface PlannedPurchase {
+  warehouseId: string; warehouseCode: string; productId: string; sku: string; units: number; cost: number; expectedArrival: string
+  supplierId?: string | null; supplierCode?: string | null
+}
 export interface PlanOption {
   key: string; title: string; description: string; moves: PlannedMove[]; purchases: PlannedPurchase[]; transportCost: number; purchaseCost: number
   totalCost: number; unitsMoved: number; lostUnits: number; lostMargin: number; marginProtected: number; netBenefit: number
@@ -102,9 +105,10 @@ export interface DirectiveDetail { directive: DirectiveSummary; interpretation: 
 // ── Proposals & approvals ──────────────────────────────────────────────────────────────────────────────
 export type ProposalStatus = 'Pending' | 'Executed' | 'Failed' | 'Rejected' | 'Withdrawn' | 'Superseded'
 export interface ProposalSummary {
-  id: string; number: string; directiveId: string; directiveNumber: string; optionKey: string; title: string; status: ProposalStatus
+  /** directiveNumber holds the source's number (DIR-… or OPT-…); directiveId is null for optimisation proposals. */
+  id: string; number: string; directiveId: string | null; directiveNumber: string; optionKey: string; title: string; status: ProposalStatus
   totalCost: number; netBenefit: number; proposedByUserId: string; proposedBy: string; proposedAt: string; decidedBy: string | null
-  closedAt: string | null; outcome: string | null
+  closedAt: string | null; outcome: string | null; source?: 'Directive' | 'Optimization'; optimizationRunId?: string | null
 }
 export interface ProposalDecision { name: string; roleName: string; approvalLimit: number; decision: 'Approved' | 'Rejected'; comment: string | null; decidedAt: string }
 export interface ApprovalRoute { roleName: string; approvalLimit: number; members: number }

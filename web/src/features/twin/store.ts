@@ -12,7 +12,7 @@ export interface Layers { labels: boolean; shipments: boolean; lanes: boolean; r
 /** A plan drawn over the twin: a directive's recommendation or a proposal awaiting (or past) its decision. */
 export interface PlanOverlay {
   workspaceId: string
-  kind: 'recommendation' | 'proposal'
+  kind: 'recommendation' | 'proposal' | 'optimisation' | 'simulation'
   /** Directive or proposal id; a pending proposal shown here is not also drawn as a ghost. */
   sourceId: string
   number: string
@@ -21,6 +21,8 @@ export interface PlanOverlay {
   link: string
   warehouseIds: string[]
   moves: { fromId: string; toId: string; trucks: number; units: number }[]
+  /** Predicted stock-out risk per site from a Monte Carlo run: worst position's probability, as is and with the plan. */
+  risk?: { warehouseId: string; code: string; probability: number; withPlan: number | null }[]
 }
 
 interface TwinState {

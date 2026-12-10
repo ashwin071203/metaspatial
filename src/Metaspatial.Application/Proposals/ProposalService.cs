@@ -61,6 +61,43 @@ public sealed class ProposalService(IAppDbContext db, ITenantContext tenant, Pro
         return await DetailAsync(proposal, ct);
     }
 
+    /// <summary>Puts a plan from a completed optimisation run forward for approval. The same rules apply as for directive plans.</summary>
+    public async Task<ProposalDetailDto> CreateFromOptimizationAsync(Guid runId, CreateProposalRequest request, CancellationToken ct)
+    {
+        var run = await db.OptimizationRuns.AsNoTracking().SingleOrDefaultAsync(r => r.Id == runId, ct)
+                  ?? throw new NotFoundException("Optimisation run not found.");
+        if (run.Status != Domain.Intelligence.RunStatus.Completed || run.PlansJson is null)
+            throw new DomainException($"{run.Number} has no plan that can be proposed.");
+        var plans = JsonSerializer.Deserialize<List<PlanOptionDto>>(run.PlansJson, Json)!;
+        var option = plans.SingleOrDefault(o => o.Key == request.OptionKey)
+                     ?? throw new DomainException($"{run.Number} has no plan '{request.OptionKey}'.");
+        if (option.Moves.Count == 0 && option.Purchases.Count == 0)
+            throw new DomainException("This plan changes nothing, so there is nothing to approve.");
+
+        var duplicate = await db.Proposals.AsNoTracking()
+            .Where(p => p.OptimizationRunId == runId && p.OptionKey == option.Key && p.Status == ProposalStatus.Pending)
+            .Select(p => p.Number).FirstOrDefaultAsync(ct);
+        if (duplicate is not null) throw new ConflictException($"This plan is already awaiting a decision as {duplicate}.");
+
+        var count = await db.Proposals.CountAsync(ct);
+        var headline = $"{run.Kind} optimisation {run.Number}: solver status {run.SolverStatus}" +
+                       (run.ProvenOptimal ? ", proven optimal." : $", not proven optimal (gap {run.Gap ?? 0:P1}).");
+        var proposal = Proposal.FromOptimization(tenant.RequireWorkspace(), $"PRP-{count + 1:0000}", run.Id, run.Number, option.Key,
+            option.Title.Length > 120 ? option.Title[..120] : option.Title, option.Description, headline,
+            JsonSerializer.Serialize(option, Json), JsonSerializer.Serialize(plans, Json), option.TotalCost, option.NetBenefit, request.Note,
+            RequireUser(), tenant.ActorName, run.CompletedAt ?? run.CreatedAt);
+        db.Proposals.Add(proposal);
+        audit.Record("proposal.create", "Proposal", proposal.Id.ToString(), AuditOutcome.Success,
+            after: new { proposal.Number, optimization = run.Number, proposal.OptionKey, proposal.TotalCost, run.InputFingerprint });
+        try { await db.SaveChangesAsync(ct); }
+        catch (DbUpdateException ex) when (ex is not DbUpdateConcurrencyException)
+        {
+            throw new ConflictException("Another proposal was created at the same moment. Please try again.");
+        }
+        await notifier.PublishAsync(proposal.WorkspaceId, ToSummary(proposal), ct);
+        return await DetailAsync(proposal, ct);
+    }
+
     public async Task<IReadOnlyList<ProposalSummaryDto>> ListAsync(string? status, Guid? directiveId, CancellationToken ct)
     {
         var q = db.Proposals.AsNoTracking().Include(p => p.Decisions).AsQueryable();
@@ -109,7 +146,10 @@ public sealed class ProposalService(IAppDbContext db, ITenantContext tenant, Pro
             var (result, e) = await executor.ExecuteAsync(ws, proposal, option, ct);
             proposal.MarkExecuted(ws.Now(time.GetUtcNow()), e.Title, JsonSerializer.Serialize(result, Json));
             events = [e];
-            foreach (var other in await db.Proposals.Where(p => p.DirectiveId == proposal.DirectiveId && p.Id != proposal.Id && p.Status == ProposalStatus.Pending).ToListAsync(ct))
+            var siblings = proposal.Source == ProposalSource.Directive
+                ? db.Proposals.Where(p => p.DirectiveId == proposal.DirectiveId)
+                : db.Proposals.Where(p => p.OptimizationRunId == proposal.OptimizationRunId);
+            foreach (var other in await siblings.Where(p => p.Id != proposal.Id && p.Status == ProposalStatus.Pending).ToListAsync(ct))
                 other.Supersede(proposal.Number);
             audit.Record("proposal.approve", "Proposal", proposal.Id.ToString(), AuditOutcome.Success, detail: request.Comment,
                 after: new { proposal.Number, proposal.TotalCost, shipments = result.Shipments.Select(s => s.Number), orders = result.Orders.Select(o => o.Number) });
@@ -209,6 +249,6 @@ public sealed class ProposalService(IAppDbContext db, ITenantContext tenant, Pro
     {
         var decided = p.Decisions.OrderBy(d => d.DecidedAt).LastOrDefault();
         return new ProposalSummaryDto(p.Id, p.Number, p.DirectiveId, p.DirectiveNumber, p.OptionKey, p.Title, p.Status.ToString(), p.TotalCost, p.NetBenefit,
-            p.ProposedByUserId, p.ProposedByName, p.ProposedAt, decided?.Name, p.ClosedAt, p.Outcome);
+            p.ProposedByUserId, p.ProposedByName, p.ProposedAt, decided?.Name, p.ClosedAt, p.Outcome, p.Source.ToString(), p.OptimizationRunId);
     }
 }

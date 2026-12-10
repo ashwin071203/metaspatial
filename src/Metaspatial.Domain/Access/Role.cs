@@ -13,7 +13,8 @@ public static class SystemRoles
     public const string Admin = "admin";
 
     private static readonly string[] ReadBasics =
-        [Permissions.OverviewRead, Permissions.NetworkRead, Permissions.InventoryRead, Permissions.LogisticsRead, Permissions.AgentsRead];
+        [Permissions.OverviewRead, Permissions.NetworkRead, Permissions.InventoryRead, Permissions.LogisticsRead, Permissions.AgentsRead,
+         Permissions.IntelligenceRead, Permissions.KnowledgeRead];
 
     public sealed record Template(string Key, string Name, string Description, decimal ApprovalLimit, string[] Permissions);
 
@@ -24,19 +25,19 @@ public static class SystemRoles
             [.. ReadBasics, Access.Permissions.ProcurementRead]),
         new(Planner, "Supply Chain Planner", "Demand planning, inventory proposals and simulations.", 0,
             [.. ReadBasics, Access.Permissions.InventoryPropose, Access.Permissions.SimulationRun, Access.Permissions.ProcurementRead,
-             Access.Permissions.InventoryRecord, Access.Permissions.MasterDataManage]),
+             Access.Permissions.InventoryRecord, Access.Permissions.MasterDataManage, Access.Permissions.IntelligenceRun, Access.Permissions.KnowledgeManage]),
         new(Procurement, "Procurement Manager", "Suppliers, RFQs, quotations and purchase orders.", 1_500_000,
             [.. ReadBasics, Access.Permissions.ProcurementRead, Access.Permissions.ProcurementManage, Access.Permissions.ApprovalsDecide,
-             Access.Permissions.InventoryRecord]),
+             Access.Permissions.InventoryRecord, Access.Permissions.IntelligenceRun, Access.Permissions.KnowledgeManage]),
         new(Logistics, "Logistics Manager", "Shipments, routes, dispatch and delivery exceptions.", 500_000,
             [.. ReadBasics, Access.Permissions.LogisticsManage, Access.Permissions.SimulationRun, Access.Permissions.ApprovalsDecide,
-             Access.Permissions.InventoryRecord]),
+             Access.Permissions.InventoryRecord, Access.Permissions.IntelligenceRun]),
         new(Finance, "Finance Manager", "Costs, budgets, landed costs and financial approvals.", 5_000_000,
             [.. ReadBasics, Access.Permissions.FinanceRead, Access.Permissions.ProcurementRead, Access.Permissions.ApprovalsDecide]),
         new(Director, "Operations Director", "Enterprise directives, executive oversight and high-impact approvals.", 25_000_000,
             [.. ReadBasics, Access.Permissions.FinanceRead, Access.Permissions.ProcurementRead, Access.Permissions.SimulationRun,
              Access.Permissions.DirectivesSubmit, Access.Permissions.ApprovalsDecide, Access.Permissions.InventoryPropose, Access.Permissions.MembersRead,
-             Access.Permissions.InventoryRecord, Access.Permissions.MasterDataManage]),
+             Access.Permissions.InventoryRecord, Access.Permissions.MasterDataManage, Access.Permissions.IntelligenceRun, Access.Permissions.KnowledgeManage]),
         new(Admin, "Workspace Administrator", "Users, roles, permissions, policies and audit.", 0,
             [Access.Permissions.OverviewRead, Access.Permissions.NetworkRead, Access.Permissions.MembersRead, Access.Permissions.MembersManage,
              Access.Permissions.RolesManage, Access.Permissions.AuditRead, Access.Permissions.WorkspaceManage,

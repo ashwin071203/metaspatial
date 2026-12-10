@@ -10,6 +10,9 @@ public enum ProposalStatus { Pending, Executed, Failed, Rejected, Withdrawn, Sup
 
 public enum DecisionKind { Approved, Rejected }
 
+/// <summary>Where a proposal's plan came from: a directive's agent plan, or an optimisation run.</summary>
+public enum ProposalSource { Directive, Optimization }
+
 /// <summary>
 /// A plan option put forward for approval. It snapshots the chosen option and its competitors at proposal time.
 /// Approval rules live here so no caller can bypass them: the proposer can never decide their own proposal
@@ -24,13 +27,27 @@ public sealed class Proposal : Entity, IWorkspaceScoped
     public Proposal(Guid workspaceId, string number, Guid directiveId, string directiveNumber, string optionKey, string title, string description,
         string planHeadline, string optionJson, string alternativesJson, decimal totalCost, decimal netBenefit, string? note,
         Guid proposedByUserId, string proposedByName, DateTimeOffset plannedAt)
+        : this(workspaceId, number, ProposalSource.Directive, directiveId, directiveNumber, optionKey, title, description, planHeadline, optionJson,
+            alternativesJson, totalCost, netBenefit, note, proposedByUserId, proposedByName, plannedAt) { }
+
+    /// <summary>A proposal from an optimisation run. The same approval rules (limits, segregation of duties, re-validation at execution) apply.</summary>
+    public static Proposal FromOptimization(Guid workspaceId, string number, Guid runId, string runNumber, string optionKey, string title, string description,
+        string planHeadline, string optionJson, string alternativesJson, decimal totalCost, decimal netBenefit, string? note,
+        Guid proposedByUserId, string proposedByName, DateTimeOffset plannedAt) =>
+        new(workspaceId, number, ProposalSource.Optimization, runId, runNumber, optionKey, title, description, planHeadline, optionJson, alternativesJson,
+            totalCost, netBenefit, note, proposedByUserId, proposedByName, plannedAt);
+
+    private Proposal(Guid workspaceId, string number, ProposalSource source, Guid sourceId, string sourceNumber, string optionKey, string title,
+        string description, string planHeadline, string optionJson, string alternativesJson, decimal totalCost, decimal netBenefit, string? note,
+        Guid proposedByUserId, string proposedByName, DateTimeOffset plannedAt)
     {
         if (totalCost < 0) throw new DomainException("A proposal cannot have a negative cost.");
         if (note is { Length: > MaxNoteLength }) throw new DomainException($"Notes are limited to {MaxNoteLength} characters.");
         WorkspaceId = workspaceId;
         Number = number;
-        DirectiveId = directiveId;
-        DirectiveNumber = directiveNumber;
+        Source = source;
+        if (source == ProposalSource.Directive) DirectiveId = sourceId; else OptimizationRunId = sourceId;
+        DirectiveNumber = sourceNumber;
         OptionKey = optionKey;
         Title = title;
         Description = description;
@@ -49,8 +66,14 @@ public sealed class Proposal : Entity, IWorkspaceScoped
 
     public Guid WorkspaceId { get; private set; }
     public string Number { get; private set; } = "";
-    public Guid DirectiveId { get; private set; }
+    public ProposalSource Source { get; private set; }
+    /// <summary>Set when Source is Directive.</summary>
+    public Guid? DirectiveId { get; private set; }
+    /// <summary>Set when Source is Optimization.</summary>
+    public Guid? OptimizationRunId { get; private set; }
+    /// <summary>The source's number (DIR-… or OPT-…). The column keeps its original name.</summary>
     public string DirectiveNumber { get; private set; } = "";
+    public Guid SourceId => DirectiveId ?? OptimizationRunId ?? Guid.Empty;
     public string OptionKey { get; private set; } = "";
     public string Title { get; private set; } = "";
     public string Description { get; private set; } = "";
@@ -128,7 +151,7 @@ public sealed class Proposal : Entity, IWorkspaceScoped
     public void Supersede(string byNumber)
     {
         if (!IsOpen) return;
-        Close(ProposalStatus.Superseded, $"Superseded: {byNumber} from the same directive was executed.");
+        Close(ProposalStatus.Superseded, $"Superseded: {byNumber} from the same {(Source == ProposalSource.Directive ? "directive" : "optimisation run")} was executed.");
     }
 
     private void Guard(Guid userId, decimal approvalLimit)

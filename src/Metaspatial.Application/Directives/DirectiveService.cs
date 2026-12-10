@@ -24,7 +24,7 @@ public interface IDirectiveNotifier
 }
 
 public sealed class DirectiveService(IAppDbContext db, ITenantContext tenant, IDirectiveQueue queue, IAuditLog audit,
-    IDirectiveAssistant assistant, AiReadingCache aiCache, WorkspaceClock clock)
+    IDirectiveAssistant assistant, AiReadingCache aiCache, WorkspaceClock clock, Intelligence.IMlService ml)
 {
     public const int MaxPage = 100;
 
@@ -86,7 +86,7 @@ public sealed class DirectiveService(IAppDbContext db, ITenantContext tenant, ID
         var count = await db.Directives.CountAsync(ct);
         var directive = new Directive(workspaceId, $"DIR-{count + 1:0000}", request.Text!, JsonSerializer.Serialize(interpretation, Json),
             tenant.UserId ?? throw new ForbiddenException("A signed-in user is required."), tenant.ActorName, ws.Now(clock.UtcNow));
-        Workforce.PlanTasks(directive, interpretation.Requirements);
+        Workforce.PlanTasks(directive, interpretation.Requirements, optimiser: ml.Enabled);
         db.Directives.Add(directive);
         audit.Record("directive.submit", "Directive", directive.Id.ToString(), AuditOutcome.Success,
             after: new { directive.Number, directive.Text, interpretation.Requirements, source = interpretation.Source, model = interpretation.Model });
