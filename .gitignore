@@ -1,0 +1,15 @@
+bin/
+obj/
+node_modules/
+dist/
+.vs/
+.vscode/*
+!.vscode/extensions.json
+*.user
+.env
+*.log
+TestResults/
+coverage/
+playwright-report/
+test-results/
+backups/

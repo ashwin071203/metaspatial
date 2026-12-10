@@ -1,0 +1,33 @@
+.matrix { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--fs-xs); }
+.matrix th, .matrix td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: center; }
+.matrix thead th { position: sticky; top: 0; background: var(--bg-2); z-index: 1; font-size: var(--fs-2xs); color: var(--muted); font-weight: 600; vertical-align: bottom; min-width: 96px; }
+.matrix th:first-child, .matrix td:first-child { text-align: left; position: sticky; left: 0; background: var(--bg-1); z-index: 2; min-width: 260px; }
+.matrix thead th:first-child { background: var(--bg-2); z-index: 3; }
+.moduleRow td { background: var(--bg-2) !important; font-size: var(--fs-2xs); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); font-weight: 600; text-align: left; }
+.perm { display: grid; gap: 1px; }
+.perm small { color: var(--muted); }
+.check { width: 16px; height: 16px; accent-color: var(--accent-500); cursor: pointer; }
+.check:disabled { cursor: not-allowed; opacity: 0.6; }
+.roleHead { display: grid; gap: 4px; justify-items: center; }
+.roleName { color: var(--text); font-size: var(--fs-xs); text-transform: none; letter-spacing: 0; }
+.limit { width: 110px; height: 26px; font-size: var(--fs-2xs); text-align: right; }
+.dirty { box-shadow: inset 0 2px 0 var(--highlight-500); }
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); }
+.tab { position: relative; height: 38px; padding: 0 14px; border: 0; background: none; color: var(--muted); font-size: var(--fs-sm); font-weight: 560; cursor: pointer; }
+.tab:hover { color: var(--text); }
+.tabActive { color: var(--text); }
+.tabLine { position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; background: var(--accent-400); border-radius: 2px; }
+.who { display: flex; align-items: center; gap: 10px; }
+.av { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--bg-3); border: 1px solid var(--border); font-size: 11px; font-weight: 700; color: var(--accent-300); }
+.roleSelect { width: 220px; }
+.diff { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 14px 14px; }
+.diff pre { margin: 0; padding: 10px; border-radius: var(--r-sm); background: var(--bg-0); border: 1px solid var(--border); font-family: var(--font-mono); font-size: var(--fs-2xs); white-space: pre-wrap; word-break: break-word; color: var(--text-2); }
+.expand { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 2px; display: grid; }
+.expand:hover { color: var(--text); }
+.toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0 10px; }
+.toolbar p { margin: 0; font-size: var(--fs-sm); color: var(--muted); }
+.rowActions { display: flex; justify-content: flex-end; gap: 4px; white-space: nowrap; }
+.linkRow { display: flex; gap: 8px; }
+.linkRow input { flex: 1; font-family: var(--font-mono); font-size: var(--fs-xs); }
+.invites { margin-top: 22px; }
+.subhead { font-size: var(--fs-md, 15px); margin: 0 0 10px; }

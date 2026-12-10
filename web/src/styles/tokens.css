@@ -1,0 +1,99 @@
+/* METASPATIAL design tokens — the single source of truth for colour, type, spacing and motion. */
+:root {
+  /* Near-black surfaces with a faint wine undertone (layered from deepest to raised) */
+  --bg-0: #0E0B0D;
+  --bg-1: #151114;
+  --bg-2: #1B161A;
+  --bg-3: #221C20;
+  --bg-4: #2A2228;
+  --border: #372D33;
+  --border-strong: #4A3C44;
+
+  /* Strawberry pink: primary actions, focus, navigation, key data */
+  --accent-500: #F2557F;
+  --accent-400: #F67B9C;
+  --accent-300: #FAA5BC;
+  --accent-a12: rgb(242 85 127 / 0.12);
+  --accent-a24: rgb(242 85 127 / 0.24);
+  --on-accent: #1A0710;
+
+  /* Crimson red: brand depth (logo, gradients, rims and glows); never used alone for status */
+  --crimson-600: #A3122E;
+  --crimson-500: #C8173B;
+  --crimson-400: #E0304F;
+  --crimson-a24: rgb(200 23 59 / 0.24);
+
+  /* Lime green: live signals, AI activity, selection, recommendations, highlights */
+  --highlight-500: #B5E33B;
+  --highlight-400: #C9EF6B;
+  --highlight-a12: rgb(181 227 59 / 0.12);
+  --on-highlight: #172005;
+
+  --gradient-brand: linear-gradient(135deg, var(--accent-500) 0%, var(--crimson-500) 100%);
+
+  --text: #F7F1F3;
+  --text-2: #D2C6CB;
+  --muted: #9A8B92;
+  --faint: #67585F;
+
+  /* Status colours are kept apart from the brand hues: mint (not lime), amber, scarlet (not pink/crimson) */
+  --success: #3FD6A2;
+  --warning: #F5A524;
+  --danger: #FF4B3E;
+  --success-a12: rgb(63 214 162 / 0.12);
+  --warning-a12: rgb(245 165 36 / 0.12);
+  --danger-a12: rgb(255 75 62 / 0.12);
+
+  /* Typography */
+  --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'Cascadia Mono', monospace;
+  --fs-2xs: 10.5px;
+  --fs-xs: 11.5px;
+  --fs-sm: 12.5px;
+  --fs-base: 13.5px;
+  --fs-md: 15px;
+  --fs-lg: 18px;
+  --fs-xl: 24px;
+  --fs-2xl: 32px;
+  --fs-3xl: 44px;
+  --lh-tight: 1.15;
+  --lh-snug: 1.35;
+  --lh-body: 1.55;
+
+  /* Spacing (4px grid) */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --s-12: 48px;
+
+  /* Shape & depth — restrained radii keep the enterprise feel */
+  --r-xs: 3px;
+  --r-sm: 5px;
+  --r-md: 7px;
+  --r-lg: 10px;
+  --shadow-1: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-2: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 8px 24px rgb(0 0 0 / 0.45);
+  --shadow-3: 0 24px 64px rgb(0 0 0 / 0.6);
+  --focus-ring: 0 0 0 2px var(--bg-0), 0 0 0 4px var(--accent-400);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-1: 120ms;
+  --dur-2: 200ms;
+  --dur-3: 320ms;
+
+  /* Layout */
+  --sidebar-w: 232px;
+  --sidebar-w-collapsed: 64px;
+  --topbar-h: 56px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-1: 0ms; --dur-2: 0ms; --dur-3: 0ms; }
+}

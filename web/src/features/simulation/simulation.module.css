@@ -1,0 +1,44 @@
+.clock { display: flex; align-items: center; gap: 2px; height: 34px; padding: 0 3px 0 10px; border-radius: var(--r-md); border: 1px solid var(--border); background: var(--bg-1); font-size: var(--fs-xs); color: var(--text-2); white-space: nowrap; min-width: 0; }
+.clock[data-status='running'] { border-color: color-mix(in srgb, var(--highlight-500) 35%, var(--border)); }
+.clockFace { display: flex; align-items: center; gap: 8px; padding-right: 6px; min-width: 0; cursor: default; }
+.time { color: var(--text); font-variant-numeric: tabular-nums; }
+.statusText { color: var(--muted); font-size: var(--fs-2xs); text-transform: uppercase; letter-spacing: 0.06em; }
+.statusDot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); flex: none; }
+.clock[data-status='running'] .statusDot { background: var(--highlight-500); box-shadow: 0 0 0 0 var(--highlight-500); animation: livePulse 1.6s var(--ease-in-out) infinite; }
+.clock[data-status='offline'] .statusDot { background: var(--danger); }
+@keyframes livePulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--highlight-500) 70%, transparent); } 70%, 100% { box-shadow: 0 0 0 6px transparent; } }
+@media (prefers-reduced-motion: reduce) { .clock[data-status='running'] .statusDot { animation: none; } }
+@media (max-width: 1280px) { .statusText { display: none; } }
+@media (max-width: 640px) { .time { font-size: var(--fs-2xs); } }
+
+.menu { min-width: 250px; padding: 6px; border-radius: var(--r-lg); background: var(--bg-3); border: 1px solid var(--border-strong); box-shadow: var(--shadow-3); z-index: 80; }
+.menuLabel { padding: 8px 10px 6px; display: flex; gap: 6px; align-items: baseline; }
+.menuItem { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--r-sm); font-size: var(--fs-sm); color: var(--text-2); cursor: pointer; outline: none; }
+.menuItem[data-highlighted] { background: var(--bg-4); color: var(--text); }
+.menuItem[data-disabled] { opacity: 0.45; cursor: not-allowed; }
+.menuGrow { flex: 1; }
+.menuMeta { font-size: var(--fs-2xs); color: var(--muted); text-transform: none; letter-spacing: 0; }
+.menuSep { height: 1px; margin: 6px 0; background: var(--border); }
+.danger { color: var(--danger); }
+.danger[data-highlighted] { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, var(--bg-3)); }
+
+.overlay { position: fixed; inset: 0; background: rgb(6 4 5 / 0.66); backdrop-filter: blur(3px); z-index: 90; }
+.dialog { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(440px, calc(100vw - 32px)); padding: 22px; border-radius: var(--r-xl, 16px); background: var(--bg-2); border: 1px solid var(--border-strong); box-shadow: var(--shadow-3); z-index: 91; }
+.dialogTitle { margin: 0 0 8px; font-size: var(--fs-lg, 18px); font-weight: 640; }
+.dialogText { margin: 0; color: var(--text-2); font-size: var(--fs-sm); line-height: 1.55; }
+.dialogActions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+
+/* Activity feed */
+.feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.feedItem { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: start; padding: 10px 14px; border-top: 1px solid var(--border); }
+.feedItem:first-child { border-top: none; }
+.feedIcon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--bg-3); color: var(--accent-300); }
+.feedItem[data-severity='Warning'] .feedIcon { color: var(--warning); background: color-mix(in srgb, var(--warning) 12%, var(--bg-3)); }
+.feedItem[data-severity='Critical'] .feedIcon { color: var(--danger); background: color-mix(in srgb, var(--danger) 14%, var(--bg-3)); }
+.feedTitle { font-size: var(--fs-sm); color: var(--text); line-height: 1.35; }
+.feedDetail { font-size: var(--fs-xs); color: var(--muted); margin-top: 2px; line-height: 1.4; }
+.feedTime { font-size: var(--fs-2xs); color: var(--muted); white-space: nowrap; padding-top: 2px; }
+.feedNew { animation: feedIn 420ms var(--ease-out); }
+@keyframes feedIn { from { opacity: 0; transform: translateY(-4px); background: color-mix(in srgb, var(--highlight-500) 8%, transparent); } to { opacity: 1; transform: none; } }
+.feedEmpty { padding: 22px 14px; color: var(--muted); font-size: var(--fs-sm); }
+.feedFilters { display: flex; gap: 6px; }

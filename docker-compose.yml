@@ -1,0 +1,60 @@
+name: metaspatial
+
+# Development:  docker compose up -d            (PostgreSQL only; run API/web locally)
+# Full stack:   docker compose --profile app up -d --build   → http://localhost:8088
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: metaspatial
+      POSTGRES_USER: metaspatial
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5442}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U metaspatial -d metaspatial"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    profiles: [app]
+    build:
+      context: .
+      dockerfile: src/Metaspatial.Api/Dockerfile
+    environment:
+      # Production refuses demo data and placeholder secrets at start-up. Use APP_ENVIRONMENT=Staging for a local demo.
+      ASPNETCORE_ENVIRONMENT: ${APP_ENVIRONMENT:-Production}
+      ConnectionStrings__Metaspatial: Host=postgres;Port=5432;Database=metaspatial;Username=metaspatial;Password=${POSTGRES_PASSWORD}
+      Database__MigrateOnStartup: "true"
+      ReverseProxy__Enabled: "true"
+      # Demo companies are fictional and off by default; set DEMO_SEED=true and DEMO_PASSWORD (plus DEMO_ONE_CLICK=true in Production).
+      Seed__Demo: ${DEMO_SEED:-false}
+      Seed__DemoPassword: ${DEMO_PASSWORD:-}
+      # Showcase mode: one-click sign-in to the fictional demo company on the sign-in page.
+      Demo__OneClick: ${DEMO_ONE_CLICK:-false}
+      # Optional fixed first-run setup code; otherwise one is generated and printed in the API log.
+      Setup__Code: ${SETUP_CODE:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    volumes:
+      - dpkeys:/var/metaspatial/keys
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    profiles: [app]
+    build: ./web
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8088}:8080"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  dpkeys:
