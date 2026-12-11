@@ -16,6 +16,9 @@ public sealed class MlOptions
     public string? BaseUrl { get; set; }
     /// <summary>Shared secret sent as X-Internal-Token (24+ characters). Comes from configuration or the environment; never committed.</summary>
     public string? InternalToken { get; set; }
+    /// <summary>Optional bearer token for a host that fronts the service with its own access control (e.g. a private
+    /// Hugging Face Space). Sent as Authorization in addition to X-Internal-Token. From the environment; never committed.</summary>
+    public string? BearerToken { get; set; }
     /// <summary>Per-attempt timeout. Forecasting many positions with backtests can take a while.</summary>
     public int TimeoutSeconds { get; set; } = 120;
 }

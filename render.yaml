@@ -1,0 +1,33 @@
+# Render Blueprint: the public demo on Render's free plan (one container: API + web app).
+# Database: an external PostgreSQL (e.g. Neon, free) that holds ONLY the fictional demo companies. Never point this at real data.
+# ML service: optional, e.g. a private Hugging Face Space (see deploy/huggingface/). Without it the AI modules say "unavailable".
+# Secrets marked sync: false are entered in the Render dashboard, never committed.
+services:
+  - type: web
+    name: metaspatial
+    runtime: docker
+    plan: free
+    dockerfilePath: ./deploy/render/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: Database__MigrateOnStartup
+        value: "true"
+      - key: ConnectionStrings__Metaspatial
+        sync: false
+      # Public showcase: the fictional demo companies with one-click sign-in (Production allows the demo only with OneClick).
+      - key: Seed__Demo
+        value: "true"
+      - key: Demo__OneClick
+        value: "true"
+      - key: Seed__DemoPassword
+        sync: false
+      - key: Ml__BaseUrl
+        sync: false
+      - key: Ml__InternalToken
+        sync: false
+      - key: Ml__BearerToken
+        sync: false

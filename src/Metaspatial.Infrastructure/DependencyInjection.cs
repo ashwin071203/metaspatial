@@ -71,6 +71,8 @@ public static class DependencyInjection
                 c.BaseAddress = new Uri(options.BaseUrl.TrimEnd('/') + "/");
                 c.Timeout = Timeout.InfiniteTimeSpan; // the resilience pipeline owns timeouts
                 if (!string.IsNullOrEmpty(options.InternalToken)) c.DefaultRequestHeaders.Add("X-Internal-Token", options.InternalToken);
+                if (!string.IsNullOrEmpty(options.BearerToken))
+                    c.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", options.BearerToken);
             })
             .AddStandardResilienceHandler(o =>
             {

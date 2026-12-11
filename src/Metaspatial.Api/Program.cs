@@ -147,6 +147,12 @@ app.Use(async (ctx, next) =>
     using (Serilog.Context.LogContext.PushProperty("CorrelationId", id)) await next();
 });
 
+// Single-container hosting (e.g. Render): when the built web app is in wwwroot, the API serves it on the same origin, in
+// place of nginx. Compose and development keep nginx / the Vite dev server, and have no wwwroot.
+var spaRoot = Path.Combine(app.Environment.ContentRootPath, "wwwroot");
+var serveSpa = File.Exists(Path.Combine(spaRoot, "index.html"));
+static bool IsServerPath(PathString p) => p.StartsWithSegments("/api") || p.StartsWithSegments("/health") || p.StartsWithSegments("/openapi");
+
 app.Use(async (ctx, next) =>
 {
     ctx.Response.Headers["X-Content-Type-Options"] = "nosniff";
@@ -157,11 +163,24 @@ app.Use(async (ctx, next) =>
     ctx.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()";
     // The API only returns JSON and CSV: nothing it serves should ever run script or be framed. The development API
     // reference page (/api/docs) is a real page and keeps the browser default.
-    if (!ctx.Request.Path.StartsWithSegments("/api/docs") && !ctx.Request.Path.StartsWithSegments("/openapi"))
+    // The web app's pages get the same policy nginx sets (web/security-headers.conf).
+    if (serveSpa && !IsServerPath(ctx.Request.Path))
+        ctx.Response.Headers["Content-Security-Policy"] = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+    else if (!ctx.Request.Path.StartsWithSegments("/api/docs") && !ctx.Request.Path.StartsWithSegments("/openapi"))
         ctx.Response.Headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'";
     await next();
 });
 if (!app.Environment.IsDevelopment()) app.UseHsts();
+
+if (serveSpa)
+{
+    // Hashed bundles under /assets never change; everything else is revalidated so a deploy is picked up at once.
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        OnPrepareResponse = c => c.Context.Response.Headers.CacheControl =
+            c.Context.Request.Path.StartsWithSegments("/assets") ? "public, max-age=31536000, immutable" : "no-cache",
+    });
+}
 
 app.UseAuthentication();
 
@@ -199,6 +218,23 @@ app.MapAuthEndpoints();
 app.MapSystemEndpoints();
 app.MapWorkspaceEndpoints();
 app.MapHub<WorkspaceHub>(WorkspaceHub.Path);
+
+if (serveSpa)
+{
+    // Client-side routes (/login, /w/{id}/twin, ...) load the app shell. Unknown API paths stay 404s, never HTML.
+    var indexHtml = Path.Combine(spaRoot, "index.html");
+    app.MapFallback(async ctx =>
+    {
+        if (IsServerPath(ctx.Request.Path) || !(HttpMethods.IsGet(ctx.Request.Method) || HttpMethods.IsHead(ctx.Request.Method)))
+        {
+            ctx.Response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+        ctx.Response.ContentType = "text/html; charset=utf-8";
+        ctx.Response.Headers.CacheControl = "no-cache";
+        await ctx.Response.SendFileAsync(indexHtml);
+    }).AllowAnonymous();
+}
 
 app.Run();
 

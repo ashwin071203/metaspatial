@@ -1,6 +1,6 @@
 # METASPATIAL
 
-**A supply-chain operations platform with a 3D digital twin.** See your whole distribution network (warehouses, stores, trucks and stock) in 3D. Plan in plain language, test "what if?" before it happens, and approve every decision before anything changes.
+**A supply-chain operations platform with a 3D digital twin.** See your whole distribution network (warehouses, stores, trucks and stock) in 3D. Plan in plain language, forecast demand with backtested models, optimise plans with a solver, test "what if?" before it happens, ask questions of your own documents, and approve every decision before anything changes.
 
 > **Try it without signing up.** When showcase mode is on, the sign-in page has a **Try the demo company** section labelled *Fictional data*. Click a role, for example *Operations Director* (marked "Start here"), and you are inside a fully populated, simulated company. The demo's people, roles and master data are read-only so every visitor gets the same demo. Real organizations on the same server are separate and unaffected.
 
@@ -17,7 +17,7 @@
 7. [Project structure](#project-structure)
 8. [Getting started](#getting-started)
 9. [How to use it](#how-to-use-it)
-10. [Reading directives with Claude (optional)](#reading-directives-with-claude-optional)
+10. [Using Claude (optional)](#using-claude-optional)
 11. [Security](#security)
 12. [Configuration](#configuration)
 13. [Tests](#tests)
@@ -40,7 +40,10 @@ Most teams answer these with spreadsheets, phone calls and gut feel. METASPATIAL
 |---|---|
 | **See** | A live 3D twin of the network: sites, lanes, moving trucks, stock levels and risk, plus a walk-through view of each warehouse. |
 | **Decide** | Write a goal in plain language (*"Prevent TV stock-outs in Coimbatore over the next 7 days within ₹5 lakh"*). A pipeline of six planning agents scopes, forecasts, plans transfers, sources purchases and costs the options, showing every step. |
-| **Control** | Nothing happens without approval. Proposals go to the people whose **approval limit** covers the spend, nobody can approve their own proposal, and every action is in the **audit trail**. |
+| **Predict** | Demand forecasts for 7 to 90 days, backtested on days the model never saw, with prediction intervals and SHAP explanations of what drove each forecast. |
+| **Optimise** | Solver-built plans (Google OR-Tools) for stock transfers, purchasing and truck allocation. "Proven optimal" appears only when the solver proves it. A Monte Carlo risk simulation compares stock-out risk with and without a plan. |
+| **Ask** | A **Knowledge Copilot** over your contracts, SOPs and supplier terms. It answers only from documents you are allowed to read, and every statement cites a passage you can check. |
+| **Control** | Nothing happens without approval. Proposals go to the people whose **approval limit** covers the spend, nobody can approve their own proposal, and every action is in the **audit trail**. Each decision shows its **lineage**, from forecast to execution. |
 | **Test** | **Scenario Studio** simulates the network twice, as it is and with your disruptions, and compares lost sales, fill rate, margin and deliveries side by side in 3D. |
 | **Record** | Real stock movements, purchase orders and shipments, each attributed to a person and timestamped. CSV import is available for everything. |
 
@@ -87,6 +90,8 @@ The sidebar groups the modules the way an operations team works. Each person onl
 
 - **Real-time updates** over SignalR: the twin, the activity feed, the approval count and the simulation clock update without refreshing.
 - **Simulation clock** (demo only): run, pause, choose the speed (1 min/s to 4 h/s), step by an hour or a day, or reset to the baseline.
+- **AI that never acts on its own.** Forecasts, solver plans, simulations and copilot answers are advice. Anything that would change stock, orders or shipments becomes a proposal and goes through **Approvals**. Every model run is recorded in a model registry and the audit trail.
+- **No API key needed.** Forecasting, optimisation, simulation and document search run locally. Claude is an optional extra for reading directives and writing copilot answers.
 - **Global search** for SKUs and products (`/` key).
 - **Accessible, consistent UI**: dark theme, keyboard support, and empty states that say what to do next. There is no fake data: anything simulated is labelled.
 
@@ -105,6 +110,8 @@ Each organization gets seven system roles. An administrator can change their per
 | **Finance Manager** | Watches cost | Finance views, approve | ₹50 L |
 | **Viewer** | Observes | Read-only access to dashboards, twin, records | none |
 | **Workspace Administrator** | Manages access | Members, roles, permissions, master data, audit trail | none (manages access, holds no spending authority) |
+
+**AI modules.** Every role except the Workspace Administrator can view forecasts, optimisation and simulation results, and ask the Knowledge Copilot. The Planner, Procurement Manager, Logistics Manager and Operations Director can also run forecasts, optimisations and Monte Carlo simulations. The Planner, Procurement Manager and Operations Director can upload, restrict and delete copilot documents. A document can be restricted to specific roles.
 
 **Who adds stock?** Opening stock comes in through *Inventory → Import CSV* or *Master data*. After that, stock changes only through recorded events: receipts and sales (*Inventory → Record movement*, for Planner, Director, Procurement and Logistics), receiving a purchase order (Procurement), and delivering a shipment (Logistics).
 
@@ -134,12 +141,13 @@ A second fictional organization (*Northwind*) is seeded to prove that organizati
 | Area | Technology |
 |---|---|
 | Runtime | **.NET 10**, ASP.NET Core **minimal APIs** |
-| Data | **PostgreSQL 17**, **Entity Framework Core 10** (Npgsql, snake_case naming, migrations) |
+| Data | **PostgreSQL 17** with **pgvector** (document embeddings; without the extension, an exact in-app scan is used), **Entity Framework Core 10** (Npgsql, snake_case naming, migrations) |
 | Identity | ASP.NET Core **Identity** with cookie authentication; permission-based authorization (RBAC) enforced on every endpoint |
 | Validation | **FluentValidation** |
 | Real-time | **SignalR** (simulation clock, events, approvals) |
-| Simulation | Discrete-event simulation engine (sales, shipments, deliveries, supplier lead times) as a hosted background service |
-| AI (optional) | **Anthropic C# SDK**: Claude reads free-form directives into structured requirements |
+| Simulation | Discrete-event simulation engine (sales, shipments, deliveries, supplier lead times) as a hosted background service, plus a seeded **Monte Carlo** stock-out risk simulation |
+| Document search | Hybrid retrieval: PostgreSQL full-text search plus vector similarity, merged by reciprocal rank fusion, then reranked |
+| AI (optional) | **Anthropic C# SDK**: Claude reads free-form directives into structured requirements and writes cited copilot answers |
 | Logging | **Serilog** (structured logs) |
 | API docs | **OpenAPI** with **Scalar** UI at `/api/docs` (Development) |
 
@@ -156,14 +164,27 @@ A second fictional organization (*Northwind*) is seeded to prove that organizati
 | Styling | Hand-written **CSS Modules** and design tokens (no CSS framework) |
 | Real-time | **@microsoft/signalr** |
 
+### ML service (`ml/`)
+
+An internal Python service. Only the API can call it, and it stores no data.
+
+| Area | Technology |
+|---|---|
+| Runtime | **Python**, **FastAPI** on Uvicorn, **Pydantic** |
+| Forecasting | **NumPy**, **scikit-learn** (gradient boosting) and **XGBoost**; rolling-origin backtests; exact TreeSHAP explanations (XGBoost `pred_contribs`) |
+| Optimisation | **Google OR-Tools** CP-SAT solver |
+| Documents | **pypdf** and **python-docx** for text extraction; **fastembed** (ONNX, CPU) with `BAAI/bge-small-en-v1.5` embeddings (384 dimensions) and the `ms-marco-MiniLM-L-6-v2` cross-encoder reranker. Models run locally, with no external API |
+| Container | Read-only root filesystem, non-root user, models baked into the image, shared-token authentication |
+
 ### Quality and operations
 
 | Area | Technology |
 |---|---|
-| Backend tests | **xUnit** + **Testcontainers** (real PostgreSQL in Docker), 131 tests |
+| Backend tests | **xUnit** + **Testcontainers** (real PostgreSQL with pgvector in Docker), 170 tests. The AI tests use a scripted ML double by default and can run against the real ML service |
+| ML tests | **pytest**, 52 tests, run inside Docker |
 | Frontend tests | **Vitest** + Testing Library, plus **Playwright** end-to-end suites (demo and fresh-install journeys) |
 | Linting | **oxlint**, TypeScript strict mode |
-| Deployment | **Docker Compose**: PostgreSQL + API + **nginx** (serves the SPA, proxies `/api`, sets security headers) |
+| Deployment | **Docker Compose**: PostgreSQL with pgvector (`db/Dockerfile`) + API + ML service + **nginx** (serves the SPA, proxies `/api`, sets security headers) |
 | Backups | `scripts/backup` and `scripts/restore` (bash and PowerShell) |
 
 ---
@@ -181,11 +202,16 @@ A second fictional organization (*Northwind*) is seeded to prove that organizati
         │
         ▼
    Metaspatial.Application    Use cases: directives & agents, proposals, scenarios, simulation,
-        │                     inventory, operations, master data, access control (tenant context)
+        │                     inventory, operations, master data, access control (tenant context),
+        │                     intelligence (forecasts, optimisation, Monte Carlo), knowledge, governance
         ▼
    Metaspatial.Domain         Entities and business rules (no framework dependencies)
         ▲
-   Metaspatial.Infrastructure EF Core + PostgreSQL, Identity, audit log, demo seed, Claude reader
+   Metaspatial.Infrastructure EF Core + PostgreSQL/pgvector, Identity, audit log, demo seed,
+        │                     Claude reader and copilot writer, ML client
+        ▼  internal HTTP + shared token (never exposed publicly)
+   ML service (ml/)           FastAPI: forecasts and backtests, OR-Tools solver,
+                              document extraction, embeddings, reranking
 ```
 
 Main ideas:
@@ -194,6 +220,7 @@ Main ideas:
 - **Multi-tenant.** Organization → workspaces → members with a role. Every query is scoped to the current workspace, and one service (`AccessService`) decides permissions and approval limits.
 - **Deterministic agents.** Plans are explainable and reproducible from stored requirements. The optional language model only *reads* text and never acts.
 - **Human-in-the-loop.** Plans are recommendations until someone with enough authority approves them.
+- **Predict → Optimize → Simulate → Explain → Validate → Approve → Execute.** The AI features follow this chain. The ML service computes; the API checks permissions, validates results and records them; only an approval changes anything. The ML service has no database access and only sees what the API sends it. See [docs/AI_ARCHITECTURE.md](docs/AI_ARCHITECTURE.md).
 
 Design decisions (44 ADRs) are recorded in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -205,12 +232,15 @@ Design decisions (44 ADRs) are recorded in [docs/ARCHITECTURE.md](docs/ARCHITECT
 Metaspatial/
 ├── src/
 │   ├── Metaspatial.Domain/          Entities and rules: Access (roles, permissions), Network, Inventory,
-│   │                                Operations, Proposals, Scenarios, Simulation
+│   │                                Operations, Proposals, Scenarios, Simulation, Intelligence,
+│   │                                Knowledge, Governance
 │   ├── Metaspatial.Contracts/       Request/response DTOs shared by the API
 │   ├── Metaspatial.Application/     Use cases, one folder per module:
 │   │                                Access, Admin, Directives, Inventory, MasterData, Network,
-│   │                                Operations, Overview, Proposals, Scenarios, Simulation
-│   ├── Metaspatial.Infrastructure/  EF Core DbContext + migrations, Identity, audit, seeding, AI reader
+│   │                                Operations, Overview, Proposals, Scenarios, Simulation,
+│   │                                Intelligence, Knowledge, Governance
+│   ├── Metaspatial.Infrastructure/  EF Core DbContext + migrations, Identity, audit, seeding, Claude reader
+│   │                                and copilot writer, knowledge index (pgvector), ML client
 │   └── Metaspatial.Api/             Program.cs, Endpoints/, Security/ (start-up checks, CSRF, local-request rules)
 ├── tests/Metaspatial.Tests/         Domain unit tests + API integration tests against real PostgreSQL
 ├── web/                             React client, see web/README.md for the module map
@@ -221,9 +251,12 @@ Metaspatial/
 │   ├── src/styles/                  Design tokens and global CSS
 │   ├── e2e/  e2e-fresh/             Playwright suites (demo stack / empty install)
 │   └── nginx.conf, Dockerfile       Production web container
-├── docs/                            ARCHITECTURE.md (design + ADRs), DEPLOYMENT.md (operations)
+├── ml/                              Python ML service: app/forecasting, app/optimization, app/documents, tests/
+├── db/                              PostgreSQL 17 + pgvector image (Dockerfile)
+├── docs/                            ARCHITECTURE.md (design + ADRs), DEPLOYMENT.md (operations), AI_*.md and
+│                                    the per-feature AI documents
 ├── scripts/                         Database backup and restore (sh + ps1)
-├── docker-compose.yml               PostgreSQL, and with --profile app: API + web
+├── docker-compose.yml               PostgreSQL; --profile ml: ML service; --profile app: API + ML + web
 ├── .env.example                     Configuration template (copy to .env, never commit .env)
 └── DEVELOPMENT_STATUS.md            What is built, test results, known issues
 ```
@@ -241,10 +274,12 @@ Metaspatial/
 ### Option A: everything in containers
 
 ```bash
-cp .env.example .env              # set POSTGRES_PASSWORD (12+ characters)
+cp .env.example .env              # set POSTGRES_PASSWORD (12+ characters) and ML_INTERNAL_TOKEN (24+ random characters)
 docker compose --profile app up -d --build
 # open http://localhost:8088
 ```
+
+The first build takes a while: the ML image (about 1.7 GB) includes its models, and PostgreSQL is built with pgvector from `db/Dockerfile`. An existing data volume keeps working with the new database image.
 
 The database starts empty and the browser opens **Set up your organization**. The one-time setup code is printed in `docker compose logs api` (or set your own `SETUP_CODE` in `.env`).
 
@@ -266,6 +301,11 @@ dotnet user-secrets set "ConnectionStrings:Metaspatial" "Host=localhost;Port=544
 dotnet user-secrets set "Seed:Demo" "true"
 dotnet user-secrets set "Demo:OneClick" "true"
 dotnet user-secrets set "Seed:DemoPassword" "<a strong password>"
+# optional: the ML service (needed by Demand Intelligence, the Optimization Center,
+# the Knowledge Copilot and the Command optimise step). Set ML_INTERNAL_TOKEN in .env first.
+docker compose --profile ml up -d --build          # 127.0.0.1:8090, loopback only
+dotnet user-secrets set "Ml:BaseUrl" "http://127.0.0.1:8090"
+dotnet user-secrets set "Ml:InternalToken" "<the same value as ML_INTERNAL_TOKEN>"
 
 # 4. API (migrates the database on first start)
 ASPNETCORE_ENVIRONMENT=Development dotnet run --no-launch-profile --urls http://localhost:5080
@@ -275,6 +315,37 @@ cd web && npm install && npm run dev      # http://localhost:5173
 ```
 
 In local development the setup page does not ask for a setup code, but only for requests from the same machine.
+
+Without the ML service, everything else works, and the AI modules say the service is unavailable.
+
+### Sharing the demo publicly (optional)
+
+To show the demo from your own machine, run Option A with `DEMO_SEED=true` and `DEMO_ONE_CLICK=true`, on a database that holds no real data. Then start a tunnel to the web container:
+
+```bash
+docker run -d --name metaspatial-tunnel --network metaspatial_default \
+  cloudflare/cloudflared:latest tunnel --no-autoupdate --url http://web:8080
+docker logs metaspatial-tunnel    # shows the https://….trycloudflare.com link
+```
+
+The link is random, changes when the tunnel restarts, and works only while the machine is on. For a fixed address, use a named Cloudflare tunnel on your own domain or a cloud host (see [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md)). `docker stop metaspatial-tunnel` takes it offline.
+
+### Free hosting for the demo (Render + Neon + Hugging Face)
+
+A permanent public demo at no cost, split across free plans:
+
+| Part | Host | Files |
+|---|---|---|
+| Web app + API, one container (the API serves the built web app with the same security headers as nginx) | Render free web service | [render.yaml](render.yaml), [deploy/render/Dockerfile](deploy/render/Dockerfile) |
+| Database: the fictional demo companies only | Neon free PostgreSQL (includes pgvector) | none; the API migrates and seeds it |
+| ML service (optional) | Private Hugging Face Docker Space | [deploy/huggingface/](deploy/huggingface/) (`prepare.sh` assembles the Space from `ml/`) |
+
+In Render, choose **New → Blueprint** and pick this repository, then enter the secrets it asks for:
+- `ConnectionStrings__Metaspatial`: Neon's direct (not pooled) host, as `Host=…;Database=…;Username=…;Password=…;SSL Mode=Require`.
+- `Seed__DemoPassword`.
+- For the ML service: `Ml__BaseUrl` (`https://<user>-<space>.hf.space`), `Ml__InternalToken` (the same value as the Space secret `ML_INTERNAL_TOKEN`) and `Ml__BearerToken` (a Hugging Face read token).
+
+Free plans sleep when idle: the first visit after about 15 minutes takes about a minute to wake the app. Sessions end when the app restarts. Never point this deployment at a database with real data.
 
 ---
 
@@ -286,7 +357,7 @@ On an empty database, the sign-in page sends you to **Set up your organization**
 
 ### 2. Add your network
 
-In **Master data**, add categories, sites, lanes, vehicles, products, suppliers and stock policies, with forms or CSV. Each tab offers a template file. Then use **Inventory → Import CSV** to load *opening stock* and, if you have it, *sales history*, which feeds demand rates without changing stock.
+In **Master data**, add categories, sites, lanes, vehicles, products, suppliers and stock policies, with forms or CSV. Each tab offers a template file. Then use **Inventory → Import CSV** to load *opening stock* and, if you have it, *sales history*, which feeds demand rates without changing stock. Sales history is also what Demand Intelligence forecasts from.
 
 ### 3. Invite your team
 
@@ -298,7 +369,11 @@ In **Members & Roles → Invite someone**, enter an email, name and role. You ge
 - **Procurement → New purchase order** within your approval limit, then **Receive into stock** when goods arrive.
 - **Logistics → Dispatch** a truck, then mark it **Departed** and **Delivered**.
 - **Command**: describe a goal, review the agents' options, **Propose** one.
-- **Approvals**: approvers with enough authority approve; the plan becomes real POs and shipments.
+- **Approvals**: approvers with enough authority approve; the plan becomes real POs and shipments. Open **Decision lineage** to see how the plan was produced.
+- **Demand Intelligence**: choose a horizon and run a forecast. Open a position to see the backtest errors, the interval and what drove the forecast.
+- **Optimization Center**: solve transfers, procurement or truck allocation, then send a transfer or procurement plan to Approvals.
+- **Risk Simulation**: compare stock-out risk with and without a proposal, and turn on the *Risk* layer on the twin.
+- **Knowledge Copilot**: upload contracts or SOPs, restrict them to roles if needed, ask questions and check each citation.
 - **Scenario Studio**: test disruptions before they happen.
 - **Audit Trail**: see who did what.
 
@@ -326,7 +401,11 @@ With the demo seeded, these accounts exist. With showcase mode on, you sign in w
 
 ---
 
-## Reading directives with Claude (optional)
+## Using Claude (optional)
+
+Claude is used in two places. Neither is required.
+
+### Reading directives
 
 By default a built-in rule-based parser reads directives. With Anthropic credentials, a **Read with AI** button appears, and Claude (`claude-opus-5-5`) turns free wording such as *"Kovai can't run dry on phones before Pongal, keep it under 2 lakh"* into the same structured requirements. The server then checks the result before it is shown:
 
@@ -336,7 +415,13 @@ By default a built-in rule-based parser reads directives. With Anthropic credent
 
 The reading is labelled **AI reading** with the model name, and the audit log records which reader was used. The model never acts; the agents and approvals stay the same. If the model is unavailable, the built-in reading is used and the reason is shown.
 
-To enable it:
+### Writing copilot answers
+
+Without a model, the Knowledge Copilot shows the most relevant passages with their sources. With Anthropic credentials, it sends the top passages to Claude, which writes an answer citing them. Passages flagged as possible prompt injection are never sent. Every citation must point to a passage the model was given; otherwise the answer is discarded and the passages are shown instead. If the documents do not answer the question, the copilot says so rather than guessing.
+
+### Enabling Claude
+
+The same credentials enable both:
 
 ```bash
 ant auth login                    # or set ANTHROPIC_API_KEY
@@ -360,6 +445,9 @@ If you also use Claude Code and it warns that its own `/login` is expiring or ha
 - **Tenant isolation.** Every query is scoped to the workspace and organization, and tests verify this.
 - **Safe production start-up.** Production refuses to start with demo data outside showcase mode, a placeholder or short database password, a missing key store, a disabled or short setup code, or a malformed AI key.
 - **Headers.** CSP, HSTS, COOP/CORP, Permissions-Policy, `X-Content-Type-Options`, frame denial (API and nginx).
+- **Internal ML service.** Reachable only from the API (on the compose network, or 127.0.0.1 for local development). It requires a shared token of 24+ characters, runs read-only as a non-root user and stores no data.
+- **AI cannot act.** AI features run with the requesting user's permissions in their own workspace, and they only propose. Changes go through approvals and are re-checked when executed.
+- **Copilot safeguards.** Retrieval only returns documents the user's role may read. Uploaded text is screened for prompt injection, and citations are verified before an answer is shown.
 - **Audit trail** of every security and business event.
 
 ---
@@ -374,7 +462,10 @@ If you also use Claude Code and it warns that its own `/login` is expiring or ha
 | `Setup__Code` / `Setup__RequireCode` | generated / `true` | First-run setup code |
 | `Simulation__HostEnabled` | `true` | Background simulation clock |
 | `Simulation__AutoPauseMinutes` | `10` | Pause the demo clock when nobody is watching |
-| `ANTHROPIC_API_KEY` | none | Optional Claude directive reader |
+| `ANTHROPIC_API_KEY` | none | Optional Claude directive reader and copilot writer |
+| `Ml__BaseUrl` / `Ml__InternalToken` | none | ML service address and shared token (24+ characters) |
+| `Ml__TimeoutSeconds` | `120` | Timeout for ML service requests |
+| `ML_INTERNAL_TOKEN` / `ML_PORT` (`.env`) | none / `8090` | Token and loopback port for the ML container |
 
 The full list, the production rules and backup/restore are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Secrets come from the environment, user-secrets or `.env`, never from source.
 
@@ -384,6 +475,10 @@ The full list, the production rules and backup/restore are in [docs/DEPLOYMENT.m
 
 ```bash
 dotnet test                 # backend tests (incl. AI features); Testcontainers starts PostgreSQL + pgvector in Docker
+docker build --target test ml   # ML service tests (pytest) inside Docker
+ML_TEST_URL=http://127.0.0.1:8090 ML_TEST_TOKEN=<token> \
+  dotnet test --filter "DemandIntelligence|Optimization|ControlTower|Knowledge|RiskSimulation"
+                            # AI tests against the real ML service instead of the scripted double
 cd web && npm test          # Vitest unit tests
 cd web && npx tsc -b        # type check
 cd web && npm run lint      # oxlint
@@ -406,5 +501,12 @@ cd web && npm run e2e:fresh # Playwright first-run journey against an empty thro
 | [docs/AI_ARCHITECTURE.md](docs/AI_ARCHITECTURE.md) | AI features: Predict → Optimize → Simulate → Explain → Validate → Approve → Execute, with links to each feature’s document |
 | [docs/TESTING_AND_VERIFICATION.md](docs/TESTING_AND_VERIFICATION.md) | What is tested, last results, and what is not yet verified |
 | [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md) | Running the ML service, pgvector and optional Claude |
+| [docs/DEMAND_INTELLIGENCE.md](docs/DEMAND_INTELLIGENCE.md) | Forecast models, backtesting, metrics and explanations |
+| [docs/OPTIMIZATION_ENGINE.md](docs/OPTIMIZATION_ENGINE.md) | Solver models, constraints and proof status |
+| [docs/PREDICTIVE_DIGITAL_TWIN.md](docs/PREDICTIVE_DIGITAL_TWIN.md) | Monte Carlo risk simulation and twin overlays |
+| [docs/AI_CONTROL_TOWER.md](docs/AI_CONTROL_TOWER.md) | The optimise step in directives |
+| [docs/RAG_COPILOT.md](docs/RAG_COPILOT.md) | Knowledge Copilot: ingestion, retrieval, access control, injection defence, citations |
+| [docs/AI_GOVERNANCE.md](docs/AI_GOVERNANCE.md) | Decision lineage and the model registry |
+| [docs/API_REFERENCE.md](docs/API_REFERENCE.md) | Endpoints added by the AI features |
 | [web/README.md](web/README.md) | Frontend module map and conventions |
 | `http://localhost:5080/api/docs` | Interactive API reference (Development) |
