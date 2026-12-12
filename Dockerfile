@@ -1,6 +1,6 @@
 # Single-container image for hosts that run one service (Render's free plan): the API also serves the built web app
 # from wwwroot, with the same security headers as the nginx image. Build context: repository root.
-#   docker build -f deploy/render/Dockerfile -t metaspatial-render .
+#   docker build -t metaspatial-render .   (Render builds this file by default)
 FROM node:24-alpine AS web
 WORKDIR /web
 COPY web/package.json web/package-lock.json ./
@@ -27,6 +27,7 @@ COPY --from=web /web/dist ./wwwroot
 # Render sends traffic to $PORT (default 10000); 8080 is used when PORT is not set.
 # Workstation GC keeps memory low on small instances. Key storage is on the container's own disk: sessions end on redeploy.
 ENV DataProtection__KeysPath=/var/metaspatial/keys \
+    Database__MigrateOnStartup=true \
     ReverseProxy__Enabled=true \
     DOTNET_gcServer=0 \
     DOTNET_GCConserveMemory=5

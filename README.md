@@ -336,7 +336,7 @@ A permanent public demo at no cost, split across free plans:
 
 | Part | Host | Files |
 |---|---|---|
-| Web app + API, one container (the API serves the built web app with the same security headers as nginx) | Render free web service | [render.yaml](render.yaml), [deploy/render/Dockerfile](deploy/render/Dockerfile) |
+| Web app + API, one container (the API serves the built web app with the same security headers as nginx) | Render free web service | [render.yaml](render.yaml), [Dockerfile](Dockerfile) |
 | Database: the fictional demo companies only | Neon free PostgreSQL (includes pgvector) | none; the API migrates and seeds it |
 | ML service (optional) | Private Hugging Face Docker Space | [deploy/huggingface/](deploy/huggingface/) (`prepare.sh` assembles the Space from `ml/`) |
 
