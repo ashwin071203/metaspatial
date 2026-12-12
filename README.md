@@ -343,7 +343,7 @@ A permanent public demo at no cost, split across free plans:
 In Render, choose **New → Blueprint** and pick this repository, then enter the secrets it asks for:
 - `ConnectionStrings__Metaspatial`: Neon's direct (not pooled) host, as `Host=…;Database=…;Username=…;Password=…;SSL Mode=Require`.
 - `Seed__DemoPassword`.
-- For the ML service: `Ml__BaseUrl` (`https://<user>-<space>.hf.space`), `Ml__InternalToken` (the same value as the Space secret `ML_INTERNAL_TOKEN`) and `Ml__BearerToken` (a Hugging Face read token).
+- Optional, for the ML service: add `Ml__BaseUrl` (`https://<user>-<space>.hf.space`), `Ml__InternalToken` (the same value as the Space secret `ML_INTERNAL_TOKEN`) and `Ml__BearerToken` (a Hugging Face read token) in the dashboard. The ML service cannot run on Render's free plan: it needs more than 512 MB once its models load. Without it, forecasts, the optimiser and the Knowledge Copilot say "unavailable", and everything else works.
 
 Free plans sleep when idle: the first visit after about 15 minutes takes about a minute to wake the app. Sessions end when the app restarts. Never point this deployment at a database with real data.
 

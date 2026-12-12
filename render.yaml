@@ -1,6 +1,7 @@
 # Render Blueprint: the public demo on Render's free plan (one container: API + web app).
 # Database: an external PostgreSQL (e.g. Neon, free) that holds ONLY the fictional demo companies. Never point this at real data.
-# ML service: optional, e.g. a private Hugging Face Space (see deploy/huggingface/). Without it the AI modules say "unavailable".
+# ML service: optional, e.g. a private Hugging Face Space (see deploy/huggingface/). Without it, forecasts, the optimiser and
+# the Knowledge Copilot say "unavailable"; everything else, including the Monte Carlo risk simulation, works.
 # Secrets marked sync: false are entered in the Render dashboard, never committed.
 services:
   - type: web
@@ -25,9 +26,5 @@ services:
         value: "true"
       - key: Seed__DemoPassword
         sync: false
-      - key: Ml__BaseUrl
-        sync: false
-      - key: Ml__InternalToken
-        sync: false
-      - key: Ml__BearerToken
-        sync: false
+      # ML service: not on the free plan (it needs more than 512 MB once its models load). To use one hosted elsewhere,
+      # add Ml__BaseUrl, Ml__InternalToken and, if its host requires it, Ml__BearerToken in the Render dashboard.
