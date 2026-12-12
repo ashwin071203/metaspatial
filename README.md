@@ -330,7 +330,7 @@ docker logs metaspatial-tunnel    # shows the https://….trycloudflare.com link
 
 The link is random, changes when the tunnel restarts, and works only while the machine is on. For a fixed address, use a named Cloudflare tunnel on your own domain or a cloud host (see [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md)). `docker stop metaspatial-tunnel` takes it offline.
 
-### Free hosting for the demo (Render + Neon + Hugging Face)
+### Free hosting for the demo (Render + Neon)
 
 A permanent public demo at no cost, split across free plans:
 
@@ -338,12 +338,14 @@ A permanent public demo at no cost, split across free plans:
 |---|---|---|
 | Web app + API, one container (the API serves the built web app with the same security headers as nginx) | Render free web service | [render.yaml](render.yaml), [Dockerfile](Dockerfile) |
 | Database: the fictional demo companies only | Neon free PostgreSQL (includes pgvector) | none; the API migrates and seeds it |
-| ML service (optional) | Private Hugging Face Docker Space | [deploy/huggingface/](deploy/huggingface/) (`prepare.sh` assembles the Space from `ml/`) |
+| ML service | A second Render free web service, root directory `ml/` | [ml/Dockerfile](ml/Dockerfile) |
 
 In Render, choose **New → Blueprint** and pick this repository, then enter the secrets it asks for:
 - `ConnectionStrings__Metaspatial`: Neon's direct (not pooled) host, as `Host=…;Database=…;Username=…;Password=…;SSL Mode=Require`.
 - `Seed__DemoPassword`.
-- Optional, for the ML service: add `Ml__BaseUrl` (`https://<user>-<space>.hf.space`), `Ml__InternalToken` (the same value as the Space secret `ML_INTERNAL_TOKEN`) and `Ml__BearerToken` (a Hugging Face read token) in the dashboard. The ML service cannot run on Render's free plan: it needs more than 512 MB once its models load. Without it, forecasts, the optimiser and the Knowledge Copilot say "unavailable", and everything else works.
+- For the ML service: create a second free web service from this repository with root directory `ml`, health check `/health`, and the environment `ML_INTERNAL_TOKEN` (48 random characters), `ML_EMBED_BATCH=4`, `ML_RERANK_BATCH=4`, `ML_MAX_CONCURRENT=1`, `OMP_NUM_THREADS=1` and `MALLOC_ARENA_MAX=2`. With these settings it stays within the 512 MB limit (peak 482 MB with the AI tests running against it). Then give the main service `Ml__BaseUrl` (the ML service's address), `Ml__InternalToken` (the same token) and `Ml__TimeoutSeconds=300`, so a request can wait while the ML service wakes up.
+- On a free plan the ML service has a public address. Every route except `/health` refuses requests without the token. Without the ML service, forecasts, the optimiser and the Knowledge Copilot say "unavailable", and everything else works.
+- A private Hugging Face Docker Space ([deploy/huggingface/](deploy/huggingface/)) is an alternative, but Docker Spaces on free CPU now need a paid PRO plan.
 
 Free plans sleep when idle: the first visit after about 15 minutes takes about a minute to wake the app. Sessions end when the app restarts. Never point this deployment at a database with real data.
 
