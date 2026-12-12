@@ -27,4 +27,5 @@ RUN useradd --system --uid 10001 ml && chown -R ml /models
 USER ml
 EXPOSE 8090
 HEALTHCHECK --interval=15s --timeout=3s --retries=5 CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/health', timeout=2)"
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8090", "--workers", "1"]
+# Hosts such as Render set PORT; compose and local runs use 8090.
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8090} --workers 1"]

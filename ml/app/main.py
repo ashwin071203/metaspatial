@@ -7,6 +7,7 @@ data; the .NET API sends it the data and stores what it returns.
 
 from __future__ import annotations
 
+import asyncio
 import hmac
 import logging
 import os
@@ -32,6 +33,11 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 TOKEN = os.environ.get("ML_INTERNAL_TOKEN", "")
 MAX_JSON_BYTES = 32 * 1024 * 1024
 
+# Requests computed at once. Unlimited by default; a small host (e.g. 512 MB) sets ML_MAX_CONCURRENT=1 so requests queue
+# instead of each allocating model working memory at the same time.
+MAX_CONCURRENT = int(os.environ.get("ML_MAX_CONCURRENT", "0") or 0)
+_compute = asyncio.Semaphore(MAX_CONCURRENT) if MAX_CONCURRENT > 0 else None
+
 app = FastAPI(title="METASPATIAL ML service", version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
 
 
@@ -41,7 +47,11 @@ async def limit_and_time(request: Request, call_next):
     if length and int(length) > MAX_JSON_BYTES + MAX_BYTES:
         return JSONResponse({"detail": "Request body too large."}, status_code=413)
     started = time.perf_counter()
-    response = await call_next(request)
+    if _compute is not None and request.url.path.startswith("/v1/"):
+        async with _compute:
+            response = await call_next(request)
+    else:
+        response = await call_next(request)
     log.info("%s %s %s %.0fms", request.method, request.url.path, response.status_code, (time.perf_counter() - started) * 1000)
     return response
 
