@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { CameraControls, Grid, Sparkles } from '@react-three/drei'
+import { CameraControls, Grid, Line, Sparkles } from '@react-three/drei'
 import * as THREE from 'three'
 import type { NetworkSnapshot, Shipment, WarehouseSummary } from '@/lib/types'
 import { fmt } from '@/lib/format'
@@ -12,6 +12,8 @@ import { PlanOverlay3D } from './PlanOverlay'
 import { ProposalGhosts3D } from './ProposalGhosts'
 import { AmbientDriver, Building, Effects, HoloFloor, PulseRing, StudioLights, TruckModel } from './models'
 import { prefersReducedMotion, useQuality } from './quality'
+import { gpsState } from '@/features/tracking/gps'
+import { useRoute } from '@/features/tracking/useRoute'
 
 // Target sits slightly south of the network centre so the map clears the KPI strip.
 const OVERVIEW: [number, number, number, number, number, number] = [2, 34, 31, 0, 0, 4.5]
@@ -37,6 +39,7 @@ export function NetworkScene({ data }: { data: NetworkSnapshot }) {
   const layers = useTwin(st => st.layers)
   const select = useTwin(st => st.select)
   const warehouses = useMemo(() => byId(data.warehouses), [data.warehouses])
+  const route = useRoute(data)
   const labels = useMemo<LabelSpec[]>(() => data.warehouses.map(w => {
     const [x, z] = project(w.latitude, w.longitude)
     const { height } = size(w)
@@ -78,6 +81,10 @@ export function NetworkScene({ data }: { data: NetworkSnapshot }) {
       {data.warehouses.map(w => <WarehouseNode key={w.id} w={w} quality={quality} />)}
       <ProposalGhosts3D warehouses={warehouses} />
       <PlanOverlay3D warehouses={warehouses} />
+
+      {layers.shipments && route.length > 1 && (
+        <Line points={route.map(([x, z]) => [x, 0.06, z] as [number, number, number])} color={PALETTE.lime} lineWidth={2.2} />
+      )}
 
       {layers.shipments && data.shipments.map(sh => {
         const a = warehouses.get(sh.originWarehouseId), b = warehouses.get(sh.destinationWarehouseId)
@@ -210,20 +217,32 @@ function WarehouseNode({ w, quality }: { w: WarehouseSummary; quality: 'high' | 
 /** Renders the on-demand canvas at ~30 fps while the simulation clock runs (smooth for vehicles, half the GPU cost of 60), idle otherwise. */
 export function SimFrameDriver() {
   const running = useSimLive(st => st.state?.running ?? false)
+  const isLive = useSimLive(st => st.state?.isLive ?? false)
   const invalidate = useThree(st => st.invalidate)
   useEffect(() => {
     invalidate()
-    if (!running) return
-    const id = window.setInterval(() => invalidate(), 33)
+    if (!running && !isLive) return
+    // Real trucks cross the map over hours, so a live workspace only needs an occasional frame.
+    const id = window.setInterval(() => invalidate(), running ? 33 : 5000)
     return () => window.clearInterval(id)
-  }, [running, invalidate])
+  }, [running, isLive, invalidate])
   return null
 }
 
 function Truck({ shipment, a, b }: { shipment: Shipment; a: WarehouseSummary; b: WarehouseSummary }) {
   const curve = useMemo(() => curveFor(a, b), [a, b])
   const group = useRef<THREE.Group>(null)
+  const { gps } = shipment
   const place = (g: THREE.Group) => {
+    if (gps) {
+      // The real position, on the ground, facing the way it is driving (or its destination when it stands still).
+      const [x, z] = project(gps.latitude, gps.longitude)
+      const [bx, bz] = project(b.latitude, b.longitude)
+      const h = gps.heading === null ? null : (gps.heading * Math.PI) / 180
+      g.position.set(x, 0.05, z)
+      g.rotation.set(0, h === null ? Math.atan2(bx - x, bz - z) : Math.atan2(Math.sin(h), -Math.cos(h)), 0)
+      return
+    }
     const t = truckT(shipment, liveProgress(shipment, readSimNow()))
     const tangent = curve.getTangent(t)
     g.position.copy(curve.getPoint(t))
@@ -244,6 +263,12 @@ function Truck({ shipment, a, b }: { shipment: Shipment; a: WarehouseSummary; b:
       onClick={e => { e.stopPropagation(); select({ kind: 'shipment', id: shipment.id }) }}
       onPointerOver={e => { e.stopPropagation(); hover(shipment.id); document.body.style.cursor = 'pointer' }}
       onPointerOut={() => { hover(null); document.body.style.cursor = '' }}>
+      {gps && (
+        <mesh rotation-x={-Math.PI / 2} position-y={0.02}>
+          <ringGeometry args={[0.8, 0.92, 48]} />
+          <meshBasicMaterial color={gpsState(gps) === 'live' ? PALETTE.lime : PALETTE.muted} toneMapped={false} />
+        </mesh>
+      )}
       <TruckModel color={color} glow={shipment.status === 'Delayed' || selected ? 2.4 : 1} />
     </group>
   )

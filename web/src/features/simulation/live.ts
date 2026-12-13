@@ -44,6 +44,7 @@ const MAX_EXTRAPOLATION_MS = 2500
 /** Current simulation time in epoch ms, interpolated between server pushes while running. */
 export function simNowMs(s: SimulationState | null, receivedAt: number, now = performance.now()): number | null {
   if (!s) return null
+  if (s.isLive) return Date.now()
   const base = Date.parse(s.simulationTime)
   if (!s.running) return base
   return base + Math.min(now - receivedAt, MAX_EXTRAPOLATION_MS) * s.speed
@@ -63,9 +64,9 @@ export function useSimNow(intervalMs = 250): number | null {
   const receivedAt = useSimLive(st => st.receivedAt)
   const [, tick] = useState(0)
   useEffect(() => {
-    if (!state?.running) return
+    if (!state?.running && !state?.isLive) return
     const id = window.setInterval(() => tick(n => n + 1), intervalMs)
     return () => window.clearInterval(id)
-  }, [state?.running, intervalMs])
+  }, [state?.running, state?.isLive, intervalMs])
   return simNowMs(state, receivedAt)
 }

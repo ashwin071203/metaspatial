@@ -1,0 +1,8 @@
+.trip { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; }
+.trip div { padding: 10px 12px; background: var(--bg-2); }
+.trip dt { font-size: var(--fs-xs); color: var(--muted); }
+.trip dd { margin: 2px 0 0; font-size: var(--fs-md); font-weight: 600; overflow-wrap: anywhere; }
+.status { display: grid; gap: 8px; justify-items: start; font-size: var(--fs-sm); color: var(--text-2); }
+.note { font-size: var(--fs-base); line-height: 1.55; color: var(--text-2); }
+/* Thumb-sized: this page is used on a phone in a cab. */
+.big { width: 100%; min-height: 52px; font-size: var(--fs-md); }

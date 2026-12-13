@@ -142,7 +142,8 @@ export default function TwinPage() {
           <span><i style={{ background: 'var(--success)' }} />Healthy</span>
           <span><i style={{ background: 'var(--warning)' }} />Warning</span>
           <span><i style={{ background: 'var(--danger)' }} />Critical</span>
-          <span><i style={{ background: 'var(--accent-300)' }} />In transit</span>
+          <span><i style={{ background: 'var(--accent-300)' }} />{ctx.isSimulated ? 'In transit' : 'In transit (estimated)'}</span>
+          {!ctx.isSimulated && <span><i style={{ border: '2px solid var(--highlight-500)', borderRadius: '50%' }} />GPS position</span>}
           {ctx.isSimulated ? <Badge tone="live" dot>Simulated data</Badge> : <Badge tone="success" dot>Live data</Badge>}
         </div>
 

@@ -5,7 +5,8 @@ import { api, ws } from '@/lib/api'
 import type { SimulationEvent, SimulationState } from '@/lib/types'
 import { useSimLive } from './live'
 import { applyDirectiveUpdate, directiveKeys } from '@/features/directives/api'
-import type { DirectiveSummary, ProposalSummary } from '@/lib/types'
+import type { DirectiveSummary, NetworkSnapshot, PositionUpdate, ProposalSummary } from '@/lib/types'
+import type { LogisticsOverview } from '@/features/operations/api'
 import { applyProposalUpdate, proposalKeys } from '@/features/approvals/api'
 
 export const simKeys = {
@@ -71,6 +72,13 @@ export function useSimulationLink(workspaceId: string, canSeeEvents: boolean) {
         qc.invalidateQueries({ queryKey: simKeys.events(workspaceId) })
         invalidateLiveData(qc, workspaceId)
       }
+    })
+    // A truck's GPS position: patched in place, so the twin moves without refetching the network every few seconds.
+    connection.on('position', (p: PositionUpdate) => {
+      qc.setQueryData<NetworkSnapshot>(['ws', workspaceId, 'network'],
+        d => d && { ...d, shipments: d.shipments.map(x => (x.id === p.shipmentId ? { ...x, gps: p.gps } : x)) })
+      qc.setQueryData<LogisticsOverview>(['ws', workspaceId, 'logistics'],
+        d => d && { ...d, openShipments: d.openShipments.map(x => (x.id === p.shipmentId ? { ...x, tracking: p.tracking } : x)) })
     })
     // Directive progress (sent only to members with agents.read).
     connection.on('directive', (d: DirectiveSummary) => applyDirectiveUpdate(qc, workspaceId, d))

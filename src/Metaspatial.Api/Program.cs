@@ -73,6 +73,10 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy("ai", ctx => RateLimitPartition.GetFixedWindowLimiter(
         ctx.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? ctx.Connection.RemoteIpAddress?.ToString() ?? "anon",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = aiPermits, Window = TimeSpan.FromMinutes(1) }));
+    // A driver's phone sends every 15 seconds. Per address, with room for several drivers behind one mobile-network address.
+    o.AddPolicy("tracking", ctx => RateLimitPartition.GetFixedWindowLimiter(
+        ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 300, Window = TimeSpan.FromMinutes(1) }));
     o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(ctx => RateLimitPartition.GetFixedWindowLimiter(
         ctx.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? ctx.Connection.RemoteIpAddress?.ToString() ?? "anon",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 600, Window = TimeSpan.FromMinutes(1) }));
@@ -85,6 +89,9 @@ builder.Services.AddScoped<WorkspaceAccessFilter>();
 builder.Services.AddOpenApi();
 builder.Services.AddSignalR().AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddSingleton<ISimulationNotifier, SignalRSimulationNotifier>();
+builder.Services.AddSingleton<Metaspatial.Application.Operations.ITrackingNotifier, SignalRTrackingNotifier>();
+// How long drivers' GPS positions are kept.
+builder.Services.AddSingleton(new Metaspatial.Application.Operations.TrackingOptions(Math.Clamp(builder.Configuration.GetValue("Tracking:RetentionDays", 30), 1, 365)));
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<WorkspacePresence>();
 if (builder.Configuration.GetValue("Simulation:HostEnabled", true)) builder.Services.AddHostedService<SimulationHost>();
@@ -92,6 +99,7 @@ builder.Services.AddSingleton<DirectiveRunner>();
 builder.Services.AddSingleton<IDirectiveQueue>(sp => sp.GetRequiredService<DirectiveRunner>());
 builder.Services.AddHostedService(sp => sp.GetRequiredService<DirectiveRunner>());
 if (builder.Configuration.GetValue("Simulation:HostEnabled", true)) builder.Services.AddHostedService<Metaspatial.Api.Simulation.DemandRefreshHost>();
+if (builder.Configuration.GetValue("Simulation:HostEnabled", true)) builder.Services.AddHostedService<TrackingRetentionHost>();
 builder.Services.AddSingleton<IDirectiveNotifier, SignalRDirectiveNotifier>();
 builder.Services.AddSingleton<Metaspatial.Api.Intelligence.IntelligenceRunner>();
 builder.Services.AddSingleton<Metaspatial.Application.Intelligence.IIntelligenceQueue>(sp => sp.GetRequiredService<Metaspatial.Api.Intelligence.IntelligenceRunner>());
@@ -160,7 +168,9 @@ app.Use(async (ctx, next) =>
     ctx.Response.Headers["Referrer-Policy"] = "no-referrer";
     ctx.Response.Headers["Cross-Origin-Opener-Policy"] = "same-origin";
     ctx.Response.Headers["Cross-Origin-Resource-Policy"] = "same-origin";
-    ctx.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()";
+    ctx.Response.Headers["Permissions-Policy"] = ctx.Request.Path == "/track"
+        ? "camera=(), microphone=(), geolocation=(self), payment=(), usb=()" // the driver's page, and only it, may ask for a location
+        : "camera=(), microphone=(), geolocation=(), payment=(), usb=()";
     // The API only returns JSON and CSV: nothing it serves should ever run script or be framed. The development API
     // reference page (/api/docs) is a real page and keeps the browser default.
     // The web app's pages get the same policy nginx sets (web/security-headers.conf).
@@ -217,6 +227,7 @@ app.MapGet("/health", async (AppDbContext db, CancellationToken ct) =>
 app.MapAuthEndpoints();
 app.MapSystemEndpoints();
 app.MapWorkspaceEndpoints();
+app.MapTrackingEndpoints();
 app.MapHub<WorkspaceHub>(WorkspaceHub.Path);
 
 if (serveSpa)

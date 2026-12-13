@@ -2,7 +2,7 @@ namespace Metaspatial.Contracts.Simulation;
 
 /// <summary>Speed is simulated seconds per real second.</summary>
 public sealed record SimulationStateDto(DateTimeOffset SimulationTime, bool Running, int Speed, IReadOnlyList<int> AllowedSpeeds,
-    DateTimeOffset? BaselineTime);
+    DateTimeOffset? BaselineTime, bool IsLive = false);
 
 public sealed record SimulationEventDto(Guid Id, DateTimeOffset OccurredAt, string Kind, string Severity, string Title, string? Detail,
     Guid? WarehouseId, Guid? ShipmentId, Guid? ProductId);

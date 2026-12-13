@@ -7,7 +7,8 @@ import { useWarehouse } from '@/lib/queries'
 import { useWorkspace } from '@/app/workspace'
 import { P } from '@/lib/permissions'
 import { Badge, Button, Meter, Skeleton, type Tone } from '@/components/ui'
-import { byId, liveProgress } from './geo'
+import { byId } from './geo'
+import { ago, distanceKm, gpsState, journeyProgress } from '@/features/tracking/gps'
 import { useSimNow } from '@/features/simulation/live'
 import { useTwin } from './store'
 import s from './twin.module.css'
@@ -85,7 +86,7 @@ function NetworkSummary({ data }: { data: NetworkSnapshot }) {
 
 function ShipmentRow({ sh, warehouses }: { sh: Shipment; warehouses: Map<string, WarehouseSummary> }) {
   const select = useTwin(st => st.select)
-  const progress = liveProgress(sh, useSimNow(1000))
+  const progress = journeyProgress(sh, useSimNow(1000), warehouses)
   return (
     <button className={s.rowBtn} onClick={() => select({ kind: 'shipment', id: sh.id })}>
       <Truck size={14} color={sh.status === 'Delayed' ? 'var(--warning)' : 'var(--accent-300)'} />
@@ -197,12 +198,37 @@ function ZonePanel({ warehouseId, zoneId }: { warehouseId: string; zoneId: strin
   )
 }
 
+const gpsLabel = { live: 'GPS live', lost: 'GPS signal lost', stopped: 'GPS stopped' } as const
+const gpsTone: Record<keyof typeof gpsLabel, Tone> = { live: 'success', lost: 'warning', stopped: 'neutral' }
+
+/** Says plainly whether the truck's place on the map was measured or worked out. */
+function PositionSource({ sh, destination }: { sh: Shipment; destination?: WarehouseSummary }) {
+  const { ctx } = useWorkspace()
+  if (ctx.isSimulated || (sh.status !== 'InTransit' && sh.status !== 'Delayed')) return null
+  if (!sh.gps) return (
+    <p className={s.notice} style={{ marginTop: 14 }}><strong>Estimated position.</strong> Worked out from the departure time and ETA, not GPS. To track this trip, create its GPS link on the Logistics page.</p>
+  )
+  const state = gpsState(sh.gps)
+  return (
+    <section className={s.pSection} style={{ marginTop: 14 }}>
+      <div className={s.pSectionTitle}>Position <Badge tone={gpsTone[state]} dot pulse={state === 'live'}>{gpsLabel[state]}</Badge></div>
+      <div className={s.stats}>
+        <Stat label="Last seen" value={ago(sh.gps.recordedAt)} />
+        <Stat label="Speed" value={sh.gps.speedKmh === null ? '—' : `${fmt.number(Math.round(sh.gps.speedKmh))} km/h`} />
+        <Stat label="Accuracy" value={`± ${fmt.number(Math.round(sh.gps.accuracyM))} m`} />
+        <Stat label="To go, straight line" value={destination ? fmt.km(Math.round(distanceKm(sh.gps, destination))) : '—'} />
+      </div>
+      {state !== 'live' && <p className={s.pText}>This is the last known position. The truck may have moved since.</p>}
+    </section>
+  )
+}
+
 function ShipmentPanel({ data, id }: { data: NetworkSnapshot; id: string }) {
   const now = useSimNow(1000)
   const sh = data.shipments.find(x => x.id === id)
   const wh = byId(data.warehouses)
   if (!sh) return <p className={s.pText}>This shipment is no longer active.</p>
-  const progress = liveProgress(sh, now)
+  const progress = journeyProgress(sh, now, wh)
   const lane = data.lanes.find(l => l.id === sh.laneId)
   return (
     <>
@@ -223,6 +249,7 @@ function ShipmentPanel({ data, id }: { data: NetworkSnapshot; id: string }) {
         <Stat label="Load" value={`${fmt.decimal(sh.loadM3)} m³`} />
         <Stat label="Corridor" value={lane?.corridor ?? '—'} />
       </div>
+      <PositionSource sh={sh} destination={wh.get(sh.destinationWarehouseId)} />
       {sh.status === 'Delayed' && <p className={s.notice}>This shipment is running behind its committed ETA.</p>}
     </>
   )

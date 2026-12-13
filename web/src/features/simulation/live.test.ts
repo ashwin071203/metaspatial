@@ -12,6 +12,8 @@ describe('simulation clock interpolation', () => {
   it('holds still while paused', () => expect(simNowMs(state({ running: false }), 0, 5000)).toBe(base))
   it('advances at the configured speed between pushes', () => expect(simNowMs(state(), 1000, 2000)).toBe(base + 1000 * 600))
   it('never extrapolates far past the last push', () => expect(simNowMs(state(), 0, 60_000)).toBe(base + 2500 * 600))
+  it('follows real time in a live workspace', () =>
+    expect(Math.abs(simNowMs(state({ isLive: true, running: false }), 0, 0)! - Date.now())).toBeLessThan(1000))
   it('labels speeds', () => expect(speedLabel(3600)).toBe('1 h/s'))
 })
 

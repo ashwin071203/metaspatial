@@ -19,10 +19,15 @@ export interface WarehouseSummary {
 }
 export interface Lane { id: string; originWarehouseId: string; destinationWarehouseId: string; corridor: string; distanceKm: number; transitHours: number; isDisrupted: boolean; activeShipments: number }
 export interface Vehicle { id: string; registration: string; type: string; capacityM3: number; costPerKm: number; status: string; currentWarehouseId: string | null; homeWarehouseId: string }
+/** A truck's latest GPS position, from the driver's phone. */
+export interface GpsFix { latitude: number; longitude: number; accuracyM: number; speedKmh: number | null; heading: number | null; recordedAt: string; sharing: boolean }
+export interface TrackingStatus { state: 'Waiting' | 'Sharing' | 'Stopped'; lastSeenAt: string | null }
+export interface PositionUpdate { shipmentId: string; gps: GpsFix | null; tracking: TrackingStatus }
 export interface Shipment {
   id: string; number: string; originWarehouseId: string; destinationWarehouseId: string; laneId: string; vehicleId: string
   vehicleRegistration: string; status: 'Planned' | 'Loading' | 'InTransit' | 'Delayed' | 'Delivered' | 'Cancelled'
   departedAt: string | null; eta: string; progress: number; units: number; value: number; loadM3: number
+  gps?: GpsFix | null
 }
 export interface NetworkSnapshot { simulationTime: string; warehouses: WarehouseSummary[]; lanes: Lane[]; vehicles: Vehicle[]; shipments: Shipment[] }
 export interface Zone { id: string; code: string; name: string; kind: 'Storage' | 'Inbound' | 'Outbound' | 'Staging'; category: string | null; capacityM3: number; usedM3: number; utilization: number; skuCount: number; atRiskCount: number }
@@ -43,7 +48,10 @@ export interface Role { id: string; key: string; name: string; description: stri
 export interface Permission { key: string; module: string; description: string }
 export interface AuditEvent { id: string; occurredAt: string; actorName: string; actorUserId: string | null; action: string; resourceType: string; resourceId: string | null; outcome: 'Success' | 'Denied' | 'Failed'; before: string | null; after: string | null; detail: string | null }
 
-export interface SimulationState { simulationTime: string; running: boolean; speed: number; allowedSpeeds: number[]; baselineTime: string | null }
+export interface SimulationState { simulationTime: string; running: boolean; speed: number; allowedSpeeds: number[]; baselineTime: string | null
+  /** A live workspace follows real time and has no clock to run. */
+  isLive?: boolean
+}
 export type SimulationEventKind = 'ShipmentDeparted' | 'ShipmentShortShipped' | 'ShipmentCancelled' | 'ShipmentDelivered' | 'SupplierReceipt' | 'StockLow' | 'StockCritical' | 'Stockout' | 'ClockReset' | 'NoVehicleAvailable' | 'AutoPaused' | 'ProposalExecuted'
   | 'DisruptionStarted' | 'DisruptionEnded' | 'ShipmentDelayed' | 'ShipmentHeld' | 'SupplierReceiptMissed' | 'LinehaulHeld' | 'CheckpointRestored' | 'ShipmentPlanned'
 export interface SimulationEvent {

@@ -119,12 +119,15 @@ public sealed class NetworkQueries(IAppDbContext db, WorkspaceClock clock)
         var vehicleIds = shipments.Select(s => s.VehicleId).Distinct().ToList();
         var regs = await db.Vehicles.AsNoTracking().Where(v => vehicleIds.Contains(v.Id)).ToDictionaryAsync(v => v.Id, v => v.Registration, ct);
 
+        var gps = await db.TrackingSessions.AsNoTracking().Where(t => ids.Contains(t.ShipmentId)).ToDictionaryAsync(t => t.ShipmentId, ct);
+
         return shipments.Select(s =>
         {
             lineStats.TryGetValue(s.Id, out var ls);
             return new ShipmentDto(s.Id, s.Number, s.OriginWarehouseId, s.DestinationWarehouseId, s.LaneId, s.VehicleId,
                 regs.GetValueOrDefault(s.VehicleId, "—"), s.Status.ToString(), s.DepartedAt, s.Eta, Math.Round(s.ProgressAt(simTime), 4),
-                ls?.Units ?? 0, Math.Round(ls?.Value ?? 0, 0), Math.Round(ls?.M3 ?? 0, 2));
+                ls?.Units ?? 0, Math.Round(ls?.Value ?? 0, 0), Math.Round(ls?.M3 ?? 0, 2),
+                gps.TryGetValue(s.Id, out var t) ? Operations.TrackingService.Fix(t) : null);
         }).ToList();
     }
 

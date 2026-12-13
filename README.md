@@ -81,7 +81,7 @@ The sidebar groups the modules the way an operations team works. Each person see
 |---|---|
 | **Inventory** | Stock per site and product, days of cover, reorder point and safety stock. *Record movement* covers receipts, sales, adjustments (with a reason) and stock counts. The *Ledger* lists every movement and who recorded it. CSV import handles opening stock and sales history. |
 | **Procurement** | Suppliers with on-time scorecards and purchase orders (placed → received into stock, or cancelled). In the demo you can also issue an **RFQ**: every supplier quotes, and the recommended quote is the cheapest once lateness is priced in. |
-| **Logistics** | Fleet, lanes and shipments. Dispatch a truck with its products: *planned → departed* (stock leaves) *→ delivered* (stock arrives). The form shows what is free to ship and how full the truck is. |
+| **Logistics** | Fleet, lanes and shipments. Dispatch a truck with its products: *planned → departed* (stock leaves) *→ delivered* (stock arrives). The form shows what is free to ship and how full the truck is. In live workspaces, **GPS link** lets the driver share the truck's real position from their phone. |
 | **Finance** | Purchases, freight, trucking, margin lost to stock-outs and cost of holding stock, with how each figure is calculated. |
 
 ### Setup and Govern
@@ -221,9 +221,9 @@ An internal Python service. Only the API calls it, it requires a shared token, a
 
 | Area | Technology |
 |---|---|
-| Backend tests | **xUnit** + **Testcontainers** (real PostgreSQL with pgvector in Docker), 170 tests. The AI tests use a scripted ML double by default and can run against the real ML service |
+| Backend tests | **xUnit** + **Testcontainers** (real PostgreSQL with pgvector in Docker), 172 tests. The AI tests use a scripted ML double by default and can run against the real ML service |
 | ML tests | **pytest**, 52 tests, run in Docker |
-| Frontend tests | **Vitest** + Testing Library (24 tests), plus **Playwright** end-to-end suites for the demo (22) and a fresh install (2) |
+| Frontend tests | **Vitest** + Testing Library (29 tests), plus **Playwright** end-to-end suites for the demo (22) and a fresh install (2) |
 | Linting | **oxlint**, TypeScript strict mode |
 | Containers | **Docker Compose**: PostgreSQL with pgvector, API, ML service and **nginx**. A root `Dockerfile` builds a single-container image (API serving the web app) for one-service hosts |
 | Hosting | **Render** blueprint (`render.yaml`) with **Neon** PostgreSQL, all on free plans |
@@ -440,6 +440,10 @@ In **Members & Roles → Invite someone**, enter an email, name and role. You ge
 - **Inventory → Record movement**: receipts, sales, adjustments and counts.
 - **Procurement → New purchase order** within your approval limit, then **Receive into stock** when goods arrive.
 - **Logistics → Dispatch** a truck, then mark it **Departed** and **Delivered**.
+- **Track it by GPS (optional):** once a shipment has departed, choose **GPS link** and send the link to the driver. They open it on their phone, with no account, and press **Start sharing my location**. The twin then shows the truck's real position (green ring), speed, last-seen time and the route driven.
+  - The phone needs an `https://` address, and the page must stay open with the screen on. Readings taken without signal are sent when it returns.
+  - Without GPS, the twin shows a position worked out from the departure time and ETA, and says it is **estimated**. The demo company's trucks are simulated and have no GPS.
+  - A link reaches one trip only, is stored only as a hash, and stops working on delivery, when replaced, or after 7 days. The driver can stop at any time. Positions are deleted after 30 days (`Tracking__RetentionDays`, 1 to 365).
 - **Demand Intelligence**: choose a horizon and **Run forecast**. Click a position for its forecast, backtest accuracy, interval and what drove it.
 - **Optimization Center**: choose transfers, procurement or logistics and **Optimise**. Review the cost, baseline and proof status, then send a transfer or procurement plan to Approvals.
 - **Risk Simulation**: compare stock-out risk with and without a proposal, and turn on the *Risk* layer on the twin.
@@ -573,7 +577,7 @@ The production rules and backup/restore are in [docs/DEPLOYMENT.md](docs/DEPLOYM
 ## Tests
 
 ```bash
-dotnet test                       # 170 backend tests; Testcontainers starts PostgreSQL + pgvector in Docker
+dotnet test                       # 172 backend tests; Testcontainers starts PostgreSQL + pgvector in Docker
 docker build --target test ml     # 52 ML service tests (pytest) inside Docker
 ML_TEST_URL=http://127.0.0.1:8090 ML_TEST_TOKEN=<token> \
   dotnet test --filter "DemandIntelligence|Optimization|ControlTower|Knowledge|RiskSimulation"
@@ -596,7 +600,7 @@ What is tested, the latest results and what is not yet verified: [docs/TESTING_A
 
 | Document | Contents |
 |---|---|
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Design, module internals and the 44 architecture decision records |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Design, module internals and the 45 architecture decision records |
 | [docs/AI_ARCHITECTURE.md](docs/AI_ARCHITECTURE.md) | The AI chain, with links to each feature's document |
 | [docs/DEMAND_INTELLIGENCE.md](docs/DEMAND_INTELLIGENCE.md) | Forecast models, backtesting, metrics and explanations |
 | [docs/OPTIMIZATION_ENGINE.md](docs/OPTIMIZATION_ENGINE.md) | Solver models, constraints and proof status |

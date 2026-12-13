@@ -39,6 +39,8 @@ public interface IAppDbContext
     DbSet<Vehicle> Vehicles { get; }
     DbSet<Shipment> Shipments { get; }
     DbSet<ShipmentLine> ShipmentLines { get; }
+    DbSet<TrackingSession> TrackingSessions { get; }
+    DbSet<VehiclePosition> VehiclePositions { get; }
     DbSet<SimulationEvent> SimulationEvents { get; }
     DbSet<SimulationBaseline> SimulationBaselines { get; }
     DbSet<Directive> Directives { get; }

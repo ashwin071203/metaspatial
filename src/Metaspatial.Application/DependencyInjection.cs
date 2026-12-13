@@ -42,6 +42,7 @@ public static class DependencyInjection
         services.AddScoped<ScenarioService>();
         services.AddScoped<ProcurementService>();
         services.AddScoped<LogisticsService>();
+        services.AddScoped<TrackingService>();
         services.AddScoped<FinanceService>();
         services.AddScoped<WorkspaceClock>();
         services.AddScoped<Inventory.StockLedger>();

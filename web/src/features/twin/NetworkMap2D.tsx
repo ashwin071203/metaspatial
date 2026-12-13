@@ -1,17 +1,20 @@
 import { useMemo } from 'react'
 import type { NetworkSnapshot } from '@/lib/types'
 import { fmt } from '@/lib/format'
-import { arc, byId, healthColor, liveProgress, project, quad, shipmentColor, truckT } from './geo'
+import { PALETTE, arc, byId, healthColor, liveProgress, project, quad, shipmentColor, truckT } from './geo'
 import { useSimNow } from '@/features/simulation/live'
 import { useTwin } from './store'
 import { PlanOverlay2D } from './PlanOverlay'
 import { ProposalGhosts2D } from './ProposalGhosts'
+import { ago, gpsState } from '@/features/tracking/gps'
+import { useRoute } from '@/features/tracking/useRoute'
 import s from './twin.module.css'
 
 /** Accessible 2D alternative to the 3D twin, drawn from the same snapshot and selection state. */
 export function NetworkMap2D({ data }: { data: NetworkSnapshot }) {
   const { selection, hovered, layers, select, hover, enterWarehouse } = useTwin()
   const now = useSimNow(500)
+  const route = useRoute(data)
   const wh = useMemo(() => byId(data.warehouses), [data.warehouses])
   const pts = data.warehouses.map(w => project(w.latitude, w.longitude))
   const pad = 6
@@ -52,18 +55,24 @@ export function NetworkMap2D({ data }: { data: NetworkSnapshot }) {
         )
       })}
 
+      {layers.shipments && route.length > 1 && (
+        <polyline points={route.map(([x, z]) => `${x},${z}`).join(' ')} fill="none" stroke={PALETTE.lime} strokeWidth={0.2} strokeLinejoin="round" pointerEvents="none" />
+      )}
+
       {layers.shipments && data.shipments.map(sh => {
         const { pa, pb, c } = curve(sh.originWarehouseId, sh.destinationWarehouseId)
         // curve() is built origin → destination for this shipment, so progress maps directly onto it.
         const t = truckT(sh, liveProgress(sh, now))
-        const p = quad(pa, c, pb, t)
+        const p = sh.gps ? project(sh.gps.latitude, sh.gps.longitude) : quad(pa, c, pb, t)
+        const gps = sh.gps && gpsState(sh.gps)
         const sel = selection?.kind === 'shipment' && selection.id === sh.id
         return (
           <g key={sh.id} transform={`translate(${p[0]},${p[1]})`} style={{ cursor: 'pointer' }} tabIndex={0} role="button"
-            aria-label={`Shipment ${sh.number}, ${sh.status}`} onClick={e => { e.stopPropagation(); select({ kind: 'shipment', id: sh.id }) }}
+            aria-label={`Shipment ${sh.number}, ${sh.status}${gps ? ', GPS position' : ''}`} onClick={e => { e.stopPropagation(); select({ kind: 'shipment', id: sh.id }) }}
             onKeyDown={e => e.key === 'Enter' && select({ kind: 'shipment', id: sh.id })}>
+            {gps && <circle r={0.95} fill="none" stroke={gps === 'live' ? PALETTE.lime : PALETTE.muted} strokeWidth={0.14} />}
             <rect x={-0.55} y={-0.35} width={1.1} height={0.7} rx={0.15} fill={sel ? '#B5E33B' : shipmentColor(sh.status)} />
-            <title>{`${sh.number} · ${sh.status} · ETA ${fmt.short(sh.eta)}`}</title>
+            <title>{`${sh.number} · ${sh.status} · ETA ${fmt.short(sh.eta)}${sh.gps ? ` · GPS ${ago(sh.gps.recordedAt)}` : ''}`}</title>
           </g>
         )
       })}

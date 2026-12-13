@@ -1986,6 +1986,80 @@ namespace Metaspatial.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Metaspatial.Domain.Logistics.TrackingSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<double?>("AccuracyM")
+                        .HasColumnType("double precision")
+                        .HasColumnName("accuracy_m");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<double?>("Heading")
+                        .HasColumnType("double precision")
+                        .HasColumnName("heading");
+
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("latitude");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("longitude");
+
+                    b.Property<DateTimeOffset?>("RecordedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recorded_at");
+
+                    b.Property<DateTimeOffset?>("SharingSince")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sharing_since");
+
+                    b.Property<Guid>("ShipmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("shipment_id");
+
+                    b.Property<double?>("SpeedKmh")
+                        .HasColumnType("double precision")
+                        .HasColumnName("speed_kmh");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("token_hash");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_tracking_sessions");
+
+                    b.HasIndex("ShipmentId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_tracking_sessions_shipment_id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_tracking_sessions_token_hash");
+
+                    b.HasIndex("WorkspaceId")
+                        .HasDatabaseName("ix_tracking_sessions_workspace_id");
+
+                    b.ToTable("tracking_sessions", "logistics");
+                });
+
             modelBuilder.Entity("Metaspatial.Domain.Logistics.Vehicle", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2056,6 +2130,49 @@ namespace Metaspatial.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_vehicles_workspace_id_registration");
 
                     b.ToTable("vehicles", "logistics");
+                });
+
+            modelBuilder.Entity("Metaspatial.Domain.Logistics.VehiclePosition", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<double>("Latitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("latitude");
+
+                    b.Property<double>("Longitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("longitude");
+
+                    b.Property<DateTimeOffset>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("received_at");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recorded_at");
+
+                    b.Property<Guid>("ShipmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("shipment_id");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_vehicle_positions");
+
+                    b.HasIndex("RecordedAt")
+                        .HasDatabaseName("ix_vehicle_positions_recorded_at");
+
+                    b.HasIndex("ShipmentId", "RecordedAt")
+                        .HasDatabaseName("ix_vehicle_positions_shipment_id_recorded_at");
+
+                    b.ToTable("vehicle_positions", "logistics");
                 });
 
             modelBuilder.Entity("Metaspatial.Domain.Network.TransportLane", b =>
@@ -3881,6 +3998,16 @@ namespace Metaspatial.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_shipment_lines_shipments_shipment_id");
                 });
 
+            modelBuilder.Entity("Metaspatial.Domain.Logistics.TrackingSession", b =>
+                {
+                    b.HasOne("Metaspatial.Domain.Logistics.Shipment", null)
+                        .WithOne()
+                        .HasForeignKey("Metaspatial.Domain.Logistics.TrackingSession", "ShipmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_tracking_sessions_shipments_shipment_id");
+                });
+
             modelBuilder.Entity("Metaspatial.Domain.Logistics.Vehicle", b =>
                 {
                     b.HasOne("Metaspatial.Domain.Network.Warehouse", null)
@@ -3895,6 +4022,16 @@ namespace Metaspatial.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_vehicles_warehouses_home_warehouse_id");
+                });
+
+            modelBuilder.Entity("Metaspatial.Domain.Logistics.VehiclePosition", b =>
+                {
+                    b.HasOne("Metaspatial.Domain.Logistics.Shipment", null)
+                        .WithMany()
+                        .HasForeignKey("ShipmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_vehicle_positions_shipments_shipment_id");
                 });
 
             modelBuilder.Entity("Metaspatial.Domain.Network.TransportLane", b =>

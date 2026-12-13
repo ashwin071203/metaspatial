@@ -1,13 +1,16 @@
 import { useState } from 'react'
 import { useParams } from 'react-router'
-import { Lock, PackageCheck, Plus, Trash2, Truck, X } from 'lucide-react'
+import { Lock, MapPin, PackageCheck, Plus, Trash2, Truck, X } from 'lucide-react'
 import { errorMessage } from '@/lib/api'
 import { fmt, titleCase } from '@/lib/format'
 import { useNetwork } from '@/lib/queries'
 import { useWorkspace } from '@/app/workspace'
 import { Badge, Button, Field, Meter, Panel, Skeleton, cx, inputClass, selectClass, type Tone } from '@/components/ui'
 import { toast } from '@/components/ui/toast'
-import { useCancelShipment, useDispatch, useDispatchOptions, useLogistics, useShipmentStep, type LogisticsShipment } from './api'
+import { Modal } from '@/components/ui/Modal'
+import { LinkDialog, type SharedLink } from '@/features/admin/MemberDialogs'
+import { ago, gpsState } from '@/features/tracking/gps'
+import { useCancelShipment, useDispatch, useDispatchOptions, useLogistics, useShipmentStep, useTrackingLink, type LogisticsShipment } from './api'
 import c from '@/features/directives/command.module.css'
 import o from './ops.module.css'
 
@@ -101,8 +104,22 @@ function ShipmentTable({ w, rows }: { w: string; rows: LogisticsShipment[] }) {
   const cancel = useCancelShipment(w)
   const depart = useShipmentStep(w, 'depart')
   const deliver = useShipmentStep(w, 'deliver')
+  const makeLink = useTrackingLink(w)
+  const [link, setLink] = useState<SharedLink | null>(null)
+  const [replacing, setReplacing] = useState<LogisticsShipment | null>(null)
+  const createLink = (s: LogisticsShipment) => makeLink.mutate(s.id, {
+    onSuccess: r => { setReplacing(null); setLink(trackingLink(s, r)) },
+    onError: () => setReplacing(null),
+  })
   return (
     <div className={o.tableWrap}>
+      <LinkDialog link={link} onClose={() => setLink(null)} />
+      <Modal open={!!replacing} onOpenChange={open => { if (!open) setReplacing(null) }} title="Replace the GPS link?"
+        description={<>A link for {replacing?.number} already exists. A new one makes the old link stop working, so the driver has to open the new link and start sharing again.</>}
+        footer={<>
+          <Button onClick={() => setReplacing(null)}>Keep the current link</Button>
+          <Button variant="primary" loading={makeLink.isPending} onClick={() => replacing && createLink(replacing)}>Create a new link</Button>
+        </>} />
       <table className={o.table}>
         <thead><tr><th>Shipment</th><th>Truck</th><th>Status</th><th className={o.num}>Departs</th><th className={o.num}>ETA</th><th className={o.num}>Units</th><th className={o.num}>Value</th><th className={o.num}>Load</th><th className={o.num}>Trip cost</th><th /></tr></thead>
         <tbody>
@@ -110,7 +127,7 @@ function ShipmentTable({ w, rows }: { w: string; rows: LogisticsShipment[] }) {
             <tr key={s.id}>
               <td><strong>{s.number}</strong><span className={o.sub}>{s.originCode} → {s.destinationCode}</span></td>
               <td>{s.vehicleRegistration}</td>
-              <td><Badge tone={shipTone[s.status] ?? 'neutral'}>{s.status === 'InTransit' ? 'In transit' : s.status}</Badge></td>
+              <td><Badge tone={shipTone[s.status] ?? 'neutral'}>{s.status === 'InTransit' ? 'In transit' : s.status}</Badge>{s.tracking && <GpsNote t={s.tracking} />}</td>
               <td className={o.num}>{fmt.short(s.departedAt ?? s.plannedDeparture)}</td>
               <td className={o.num}>{fmt.short(s.deliveredAt ?? s.eta)}</td>
               <td className={o.num}>{fmt.number(s.units)}</td>
@@ -122,6 +139,12 @@ function ShipmentTable({ w, rows }: { w: string; rows: LogisticsShipment[] }) {
                   <Button size="sm" icon={<Truck size={13} />} disabled={depart.isPending} aria-label={`Mark ${s.number} departed`}
                     onClick={() => depart.mutate(s.id, { onSuccess: () => toast.success(`${s.number} departed`, `Stock issued from ${s.originCode}.`) })}>
                     Departed
+                  </Button>
+                )}
+                {s.canTrack && (
+                  <Button size="sm" variant="ghost" icon={<MapPin size={13} />} disabled={makeLink.isPending} aria-label={`GPS link for ${s.number}`}
+                    onClick={() => (s.tracking ? setReplacing(s) : createLink(s))}>
+                    {s.tracking ? 'New GPS link' : 'GPS link'}
                   </Button>
                 )}
                 {s.canDeliver && (
@@ -144,6 +167,18 @@ function ShipmentTable({ w, rows }: { w: string; rows: LogisticsShipment[] }) {
     </div>
   )
 }
+
+function GpsNote({ t }: { t: NonNullable<LogisticsShipment['tracking']> }) {
+  if (!t.lastSeenAt) return <span className={o.sub}>{t.state === 'Sharing' ? 'GPS: finding position' : 'GPS: driver not sharing yet'}</span>
+  const state = gpsState({ sharing: t.state === 'Sharing', recordedAt: t.lastSeenAt })
+  return <span className={o.sub}>{state === 'live' ? 'GPS live' : state === 'lost' ? 'GPS signal lost' : 'GPS stopped'} · seen {ago(t.lastSeenAt)}</span>
+}
+
+const trackingLink = (s: LogisticsShipment, r: { linkPath: string; expiresAt: string }): SharedLink => ({
+  title: 'GPS tracking link', who: `the driver of ${s.vehicleRegistration}`, path: r.linkPath, expiresAt: r.expiresAt,
+  purpose: 'They open it on their phone and press Start sharing. It stops working when the shipment is delivered.'
+    + (window.location.protocol === 'https:' ? '' : ' Note: METASPATIAL is open here on an address that is not https. Phones only share their location with https sites, so this link will not work on a phone.'),
+})
 
 interface Line { productId: string; units: string }
 

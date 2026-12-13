@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ws } from '@/lib/api'
+import type { TrackingStatus } from '@/lib/types'
 import { invalidateLiveData, simKeys } from '@/features/simulation/useSimulationLink'
 
 // ── Types (mirror Metaspatial.Contracts.Operations) ─────────────────────────────────────────────────────
@@ -42,6 +43,7 @@ export interface LogisticsShipment {
   id: string; number: string; originCode: string; destinationCode: string; laneId: string; vehicleRegistration: string; status: string
   plannedDeparture: string; departedAt: string | null; eta: string; deliveredAt: string | null; units: number; value: number; loadM3: number
   loadShare: number; tripCost: number; canCancel: boolean; canDepart: boolean; canDeliver: boolean
+  canTrack: boolean; tracking: TrackingStatus | null
 }
 export interface LaneSummary {
   id: string; originWarehouseId: string; originCode: string; destinationWarehouseId: string; destinationCode: string; corridor: string
@@ -191,6 +193,15 @@ export function useShipmentStep(w: string, step: 'depart' | 'deliver') {
   const settle = useSettle(w)
   return useMutation({
     mutationFn: (id: string) => api<LogisticsShipment>(ws(w, `/logistics/shipments/${id}/${step}`), { method: 'POST' }),
+    onSuccess: settle,
+  })
+}
+
+/** Makes the private link the driver opens to share GPS for this trip; any earlier link stops working. */
+export function useTrackingLink(w: string) {
+  const settle = useSettle(w)
+  return useMutation({
+    mutationFn: (id: string) => api<{ linkPath: string; expiresAt: string }>(ws(w, `/logistics/shipments/${id}/tracking-link`), { method: 'POST' }),
     onSuccess: settle,
   })
 }

@@ -41,7 +41,8 @@ public sealed record FleetVehicleDto(Guid Id, string Registration, string Type, 
 
 public sealed record LogisticsShipmentDto(Guid Id, string Number, string OriginCode, string DestinationCode, Guid LaneId, string VehicleRegistration,
     string Status, DateTimeOffset PlannedDeparture, DateTimeOffset? DepartedAt, DateTimeOffset Eta, DateTimeOffset? DeliveredAt, int Units,
-    decimal Value, decimal LoadM3, decimal LoadShare, decimal TripCost, bool CanCancel, bool CanDepart = false, bool CanDeliver = false);
+    decimal Value, decimal LoadM3, decimal LoadShare, decimal TripCost, bool CanCancel, bool CanDepart = false, bool CanDeliver = false,
+    bool CanTrack = false, Tracking.TrackingStatusDto? Tracking = null);
 
 public sealed record LaneSummaryDto(Guid Id, Guid OriginWarehouseId, string OriginCode, Guid DestinationWarehouseId, string DestinationCode,
     string Corridor, decimal DistanceKm, decimal TransitHours, decimal Toll, bool Closed, int ActiveShipments, decimal TripCostLargestTruck);

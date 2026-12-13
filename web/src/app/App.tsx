@@ -31,6 +31,7 @@ const CopilotPage = lazy(() => import('@/features/knowledge/CopilotPage'))
 const ProcurementPage = lazy(() => import('@/features/operations/ProcurementPage'))
 const LogisticsPage = lazy(() => import('@/features/operations/LogisticsPage'))
 const FinancePage = lazy(() => import('@/features/operations/FinancePage'))
+const DriverPage = lazy(() => import('@/features/tracking/DriverPage'))
 const MasterDataPage = lazy(() => import('@/features/masterdata/MasterDataPage'))
 
 const queryClient = new QueryClient({
@@ -108,6 +109,8 @@ const router = createBrowserRouter([
       { path: '/register', element: <RegisterPage /> },
       { path: '/invite/:token', element: <InvitePage /> },
       { path: '/reset-password', element: <ResetPasswordPage /> },
+      // The driver's phone: no account, the link's token is the credential. Only this path may ask for a location (Permissions-Policy).
+      { path: '/track', element: <Suspense fallback={<FullScreenLoader />}><DriverPage /></Suspense> },
       {
         element: <RequireSession />,
         children: [

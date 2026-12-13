@@ -73,6 +73,12 @@ The user asked for a production application on real data, without fake data. Dec
 - **Showcase mode (2026-12-10):** with `Seed__Demo=true` and `Demo__OneClick=true` (set in local user-secrets for :5080) the sign-in page offers "Try the demo company": one click per role, labelled "Fictional data", locked against people/role/master-data/password changes. The fresh-install stack must then be started with `Seed__Demo=false`.
 - **Fresh-install stack:** API :5082 on a scratch database and web :5175 (`npm run dev:fresh`). Used by `npm run e2e:fresh`.
 
+## GPS tracking from the driver's phone (2026-12-13)
+
+- Live workspaces only: per-trip link, driver page at `/track`, real positions in the 3D twin, 2D map and Logistics table, route driven, 30-day retention.
+- Fixed on the way: a live workspace reported its creation time as its clock, so trucks in the twin never left their origin. It now follows real time.
+- Tested: 172 / 172 backend, 29 / 29 Vitest, fresh-install Playwright 2 / 2 including a simulated phone GPS. **Not tested:** a real phone on a real trip.
+
 ## AI expansion (2026-12-10)
 
 Predict → Optimize → Simulate → Explain → Validate → Approve → Execute. Design: [docs/AI_ARCHITECTURE.md](docs/AI_ARCHITECTURE.md). Audit of the starting point: [docs/AI_EXPANSION_AUDIT.md](docs/AI_EXPANSION_AUDIT.md). Detailed test status: [docs/TESTING_AND_VERIFICATION.md](docs/TESTING_AND_VERIFICATION.md).
@@ -104,11 +110,11 @@ All five roadmap phases are done. Candidates: partial PO receipts and customer r
 
 | Suite | Result |
 |---|---|
-| Backend unit + integration (`dotnet test`, Testcontainers PostgreSQL) | ✅ 170 / 170 (2026-12-10). `ScenarioTests.The_control_world_matches…` failed once and passed on rerun — timing-sensitive |
+| Backend unit + integration (`dotnet test`, Testcontainers PostgreSQL) | ✅ 172 / 172 (2026-12-13). `ScenarioTests.The_control_world_matches…` failed once and passed on rerun — timing-sensitive |
 | Frontend unit (`npm test`, Vitest) | ✅ 24 / 24 (2026-12-10) |
 | Backup / restore scripts | ✅ sh and ps1 round trips into a scratch database; per-table row counts identical for the live and demo databases |
 | End-to-end, demo stack (`npm run e2e`, Playwright + Chrome) | ✅ 22 / 22 (2026-12-10; suite resets the demo simulation before and after) |
-| End-to-end, fresh install (`npm run e2e:fresh`) | ✅ 2 / 2 (2026-12-10): (1) setup → live empty twin → invite → accept → reset link → password change → remove member; (2) master data by CSV → invitations → opening stock → sale → PO placed and received → shipment planned, departed, delivered → ledger and positions checked. Needs a dropped scratch database before each run |
+| End-to-end, fresh install (`npm run e2e:fresh`) | ✅ 2 / 2 (2026-12-13): (1) setup → live empty twin → invite → accept → reset link → password change → remove member; (2) master data by CSV → invitations → opening stock → sale → PO placed and received → shipment planned, departed, delivered → ledger and positions checked. Needs a dropped scratch database before each run |
 
 ## Known issues / limitations
 

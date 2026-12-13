@@ -33,6 +33,7 @@
 | `DataProtection__KeysPath` | Directory for cookie-encryption keys (mounted volume `dpkeys`). Required in Production. |
 | `ReverseProxy__Enabled` | Trust `X-Forwarded-*` from the proxy. Only enable when the API is not directly reachable. |
 | `RateLimiting__LoginPerMinute` | Login attempts per IP per minute (default 10). |
+| `Tracking__RetentionDays` | Days that drivers' GPS positions are kept before they are deleted (default 30, 1 to 365). GPS links only work on phones when the site is served over HTTPS. |
 | `ANTHROPIC_API_KEY` | Optional. Lets Claude read free-form directives; without it the built-in reader is used. |
 
 Secrets come from the environment (`.env` for compose, a secret store in production), never from source.

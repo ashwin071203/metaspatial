@@ -45,6 +45,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
     public DbSet<Vehicle> Vehicles => Set<Vehicle>();
     public DbSet<Shipment> Shipments => Set<Shipment>();
     public DbSet<ShipmentLine> ShipmentLines => Set<ShipmentLine>();
+    public DbSet<TrackingSession> TrackingSessions => Set<TrackingSession>();
+    public DbSet<VehiclePosition> VehiclePositions => Set<VehiclePosition>();
     public DbSet<SimulationEvent> SimulationEvents => Set<SimulationEvent>();
     public DbSet<SimulationBaseline> SimulationBaselines => Set<SimulationBaseline>();
     public DbSet<Directive> Directives => Set<Directive>();
@@ -292,6 +294,22 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
             e.HasKey(x => new { x.ShipmentId, x.ProductId });
             e.HasOne<Product>().WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
             e.ToTable(t => t.HasCheckConstraint("ck_shipment_lines_qty", "quantity > 0"));
+        });
+        b.Entity<TrackingSession>(e =>
+        {
+            e.ToTable("tracking_sessions", "logistics");
+            e.Property(x => x.TokenHash).HasMaxLength(64).IsRequired();
+            e.HasIndex(x => x.TokenHash).IsUnique();
+            e.HasIndex(x => x.ShipmentId).IsUnique();
+            e.HasIndex(x => x.WorkspaceId);
+            e.HasOne<Shipment>().WithOne().HasForeignKey<TrackingSession>(x => x.ShipmentId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<VehiclePosition>(e =>
+        {
+            e.ToTable("vehicle_positions", "logistics");
+            e.HasIndex(x => new { x.ShipmentId, x.RecordedAt });
+            e.HasIndex(x => x.RecordedAt);
+            e.HasOne<Shipment>().WithMany().HasForeignKey(x => x.ShipmentId).OnDelete(DeleteBehavior.Cascade);
         });
 
         b.Entity<SimulationEvent>(e =>

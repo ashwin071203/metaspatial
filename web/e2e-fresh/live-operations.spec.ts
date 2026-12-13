@@ -53,7 +53,7 @@ async function go(page: Page, link: string) {
 
 test('master data from CSV, then stock, a purchase order and a shipment recorded by the people who do them', async ({ page, browser }) => {
   test.skip(!CODE, 'Set E2E_SETUP_CODE to the API\'s Setup__Code.')
-  test.setTimeout(300_000) // one journey through four roles and several pages
+  test.setTimeout(420_000) // one journey through four roles and several pages
 
   // 1. The administrator imports master data.
   await signIn(page, ADMIN.email, ADMIN.password)
@@ -120,8 +120,50 @@ test('master data from CSV, then stock, a purchase order and a shipment recorded
   await ship.getByRole('button', { name: /^Mark .* departed$/ }).click()
   await expect(ship.getByRole('button', { name: /^Mark .* delivered$/ })).toBeVisible()
   await dispatcher.screenshot({ path: `${SHOTS}/85-live-shipment.png` })
+
+  // 5b. The driver opens the private link on a phone and shares GPS; the dispatcher sees the real position on the twin.
+  await ship.getByRole('button', { name: /^GPS link for/ }).click()
+  const track = await dispatcher.getByRole('textbox', { name: 'Link' }).inputValue()
+  expect(track).toContain('/track#')
+  await dispatcher.getByRole('button', { name: 'Done' }).click()
+  await expect(ship.getByText('GPS: driver not sharing yet')).toBeVisible()
+  const cab = await browser.newContext({ baseURL: test.info().project.use.baseURL, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    permissions: ['geolocation'], geolocation: { latitude: 11.94, longitude: 79.49, accuracy: 9 } })
+  const phone = await cab.newPage()
+  await phone.goto(track)
+  await expect(phone.getByText('TN 01 AB 1234')).toBeVisible()
+  await phone.screenshot({ path: `${SHOTS}/87-driver-start.png` })
+  await phone.getByRole('button', { name: 'Start sharing my location' }).click()
+  await expect(phone.getByText(/Last sent just now · accurate to 9 m/)).toBeVisible()
+  await phone.screenshot({ path: `${SHOTS}/88-driver-sharing.png` })
+  await expect(ship.getByText('GPS live · seen just now')).toBeVisible()
+
+  const logistics = dispatcher.url()
+  await dispatcher.goto(logistics.replace(/logistics$/, 'twin'))
+  await dispatcher.getByRole('button', { name: /SHP-/ }).first().click()
+  await expect(dispatcher.getByText('GPS live')).toBeVisible()
+  await dispatcher.screenshot({ path: `${SHOTS}/89-twin-gps.png` })
+  // The truck drives on: the open twin follows without a reload.
+  const toGo = dispatcher.getByText('To go, straight line').locator('..')
+  await expect(toGo).toContainText('269 km')
+  // Parked for two reporting intervals: still live, because the phone keeps confirming the same place.
+  await dispatcher.waitForTimeout(32_000)
+  await expect(phone.getByText(/Last sent just now/)).toBeVisible()
+  await cab.setGeolocation({ latitude: 10.79, longitude: 78.7, accuracy: 9 })
+  await expect(toGo).toContainText(/11\d km/, { timeout: 60_000 })
+  await expect(dispatcher.getByText('GPS live')).toBeVisible()
+  await dispatcher.getByRole('radio', { name: '2D map' }).click()
+  await expect(dispatcher.getByRole('button', { name: /^Shipment SHP-.*GPS position$/ })).toBeVisible()
+  await dispatcher.screenshot({ path: `${SHOTS}/90-twin-gps-2d.png` })
+  await phone.getByRole('button', { name: 'Stop sharing' }).click()
+  await expect(dispatcher.getByText('GPS stopped')).toBeVisible()
+  await phone.getByRole('button', { name: 'Start sharing my location' }).click()
+  await expect(phone.getByText('Sharing your location')).toBeVisible()
+  await dispatcher.goto(logistics)
   await ship.getByRole('button', { name: /^Mark .* delivered$/ }).click()
   await expect(dispatcher.getByText('Nothing planned or moving right now.')).toBeVisible()
+  // Delivery ends the sharing on the phone by itself.
+  await expect(phone.getByText(/This trip is finished/)).toBeVisible({ timeout: 30_000 })
 
   // 6. The ledger shows every entry; positions reflect them.
   await go(buyer, 'Inventory')

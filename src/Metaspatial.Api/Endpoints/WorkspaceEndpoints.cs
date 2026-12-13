@@ -269,6 +269,11 @@ public static class WorkspaceEndpoints
             .RequirePermission(Permissions.LogisticsManage).WithTags("Logistics").Produces<LogisticsShipmentDto>();
         ws.MapPost("/logistics/shipments/{id:guid}/deliver", (Guid id, LogisticsService s, CancellationToken ct) => s.DeliverAsync(id, ct))
             .RequirePermission(Permissions.LogisticsManage).WithTags("Logistics").Produces<LogisticsShipmentDto>();
+        // GPS from the driver's phone: the dispatcher makes the link; TrackingEndpoints is the phone's side.
+        ws.MapPost("/logistics/shipments/{id:guid}/tracking-link", (Guid id, TrackingService s, CancellationToken ct) => s.CreateLinkAsync(id, ct))
+            .RequirePermission(Permissions.LogisticsManage).WithTags("Logistics").Produces<Metaspatial.Contracts.Tracking.TrackingLinkDto>();
+        ws.MapGet("/logistics/shipments/{id:guid}/route", (Guid id, TrackingService s, CancellationToken ct) => s.RouteAsync(id, ct))
+            .RequirePermission(Permissions.NetworkRead).WithTags("Logistics").Produces<List<Metaspatial.Contracts.Tracking.RoutePointDto>>();
 
         // Finance: the money view of the simulated run.
         ws.MapGet("/finance/summary", (FinanceService s, CancellationToken ct) => s.SummaryAsync(ct))

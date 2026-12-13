@@ -49,9 +49,11 @@ public sealed class LogisticsService(IAppDbContext db, ITenantContext tenant, Si
             .Where(s => s.Status == ShipmentStatus.Delivered || s.Status == ShipmentStatus.Cancelled)
             .OrderByDescending(s => s.DeliveredAt ?? s.PlannedDeparture).Take(30).ToListAsync(ct);
         var canManage = tenant.HasPermission(Permissions.LogisticsManage);
+        var openIds = open.Select(s => s.Id).ToList();
+        var tracking = await db.TrackingSessions.AsNoTracking().Where(t => openIds.Contains(t.ShipmentId)).ToDictionaryAsync(t => t.ShipmentId, ct);
         return new LogisticsOverviewDto(c.Now, Fleet(c, open, null),
             c.Lanes.Values.OrderBy(l => l.DistanceKm).Select(l => Lane(c, l, open)).ToList(),
-            open.Select(s => ToDto(c, s, canManage)).ToList(), recent.Select(s => ToDto(c, s, false)).ToList(), canManage, c.IsLive);
+            open.Select(s => ToDto(c, s, canManage, tracking.GetValueOrDefault(s.Id))).ToList(), recent.Select(s => ToDto(c, s, false)).ToList(), canManage, c.IsLive);
     }
 
     public async Task<DispatchOptionsDto> OptionsAsync(Guid warehouseId, CancellationToken ct)
@@ -273,9 +275,10 @@ public sealed class LogisticsService(IAppDbContext db, ITenantContext tenant, Si
             open.Count(s => s.LaneId == l.Id && s.Status is ShipmentStatus.InTransit or ShipmentStatus.Delayed), l.TripCost(largest));
     }
 
-    private static LogisticsShipmentDto ToDto(Context c, Shipment s, bool canManage)
+    private static LogisticsShipmentDto ToDto(Context c, Shipment s, bool canManage, TrackingSession? tracking = null)
     {
         var vehicle = c.Vehicles.GetValueOrDefault(s.VehicleId);
+        var onTheRoad = c.IsLive && canManage && s.Status is ShipmentStatus.InTransit or ShipmentStatus.Delayed;
         decimal value = 0, load = 0;
         foreach (var line in s.Lines)
             if (c.Products.TryGetValue(line.ProductId, out var p)) { value += p.UnitCost * line.Quantity; load += p.UnitVolumeM3 * line.Quantity; }
@@ -284,7 +287,7 @@ public sealed class LogisticsService(IAppDbContext db, ITenantContext tenant, Si
             vehicle?.Registration ?? "?", s.Status.ToString(), s.PlannedDeparture, s.DepartedAt, s.Eta, s.DeliveredAt, s.Lines.Sum(l => l.Quantity),
             Math.Round(value, 0), Math.Round(load, 2), vehicle is null || vehicle.CapacityM3 == 0 ? 0 : Math.Round(load / vehicle.CapacityM3, 3), trip,
             canManage && Queued.Contains(s.Status), c.IsLive && canManage && Queued.Contains(s.Status),
-            c.IsLive && canManage && s.Status is ShipmentStatus.InTransit or ShipmentStatus.Delayed);
+            onTheRoad, onTheRoad, tracking is null ? null : TrackingService.Status(tracking));
     }
 
     private static string Code(Context c, Guid warehouseId) => c.Warehouses.GetValueOrDefault(warehouseId)?.Code ?? "?";

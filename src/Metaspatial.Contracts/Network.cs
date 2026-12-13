@@ -12,7 +12,7 @@ public sealed record VehicleDto(Guid Id, string Registration, string Type, decim
 
 public sealed record ShipmentDto(Guid Id, string Number, Guid OriginWarehouseId, Guid DestinationWarehouseId, Guid LaneId, Guid VehicleId,
     string VehicleRegistration, string Status, DateTimeOffset? DepartedAt, DateTimeOffset Eta, double Progress, int Units,
-    decimal Value, decimal LoadM3);
+    decimal Value, decimal LoadM3, Tracking.GpsFixDto? Gps = null);
 
 public sealed record NetworkSnapshotDto(DateTimeOffset SimulationTime, IReadOnlyList<WarehouseSummaryDto> Warehouses,
     IReadOnlyList<LaneDto> Lanes, IReadOnlyList<VehicleDto> Vehicles, IReadOnlyList<ShipmentDto> Shipments);

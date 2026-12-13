@@ -140,7 +140,7 @@ public sealed class SimulationService(IAppDbContext db, ITenantContext tenant, S
     }
 
     public static SimulationStateDto ToState(Workspace ws, DateTimeOffset? baselineTime) =>
-        new(ws.SimulationTime, ws.SimulationRunning, ws.SimulationSpeed, Workspace.AllowedSpeeds, baselineTime);
+        new(ws.Now(DateTimeOffset.UtcNow), ws.SimulationRunning, ws.SimulationSpeed, Workspace.AllowedSpeeds, baselineTime, ws.IsLive);
 
     public static SimulationEventDto ToDto(SimulationEvent e) =>
         new(e.Id, e.OccurredAt, e.Kind.ToString(), e.Severity.ToString(), e.Title, e.Detail, e.WarehouseId, e.ShipmentId, e.ProductId);
